@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="5a252862-58b9-44e4-8d07-46b2a4ab45f5" >
+		<db:generic-connection url="jdbc:postgresql://localhost:5432/Pozoriste" driverClassName="org.postgresql.Driver" user="postgres" password="postgres" />
+	</db:config>
+	<flow name="getAllKorisnik" doc:id="507583b0-ac11-4995-9c27-a077d7f88210" >
+		<db:select doc:name="Select" doc:id="f2a027f2-c000-4718-93d0-caac9e890818" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Korisnik]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="c090f7b1-c37e-4a29-aa56-03ebdf55cd40" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllKarta" doc:id="9c763ea6-b261-4aa0-a731-cbd41c395d73" >
+		<set-variable value="#[message.attributes.headers.iskoriscena]" doc:name="iskoriscena" doc:id="b90b6723-2ee4-46f3-9a68-dbc09a05b34a" variableName="iskoriscena"/>
+		<validation:is-true doc:name="Is iskoriscena valid" doc:id="41a6b2ed-a921-4fa1-8a34-9d4d3bf03eb1" expression='#[["true","false",null] contains vars.iskoriscena]'/>
+		<choice doc:name="Choice" doc:id="1154f1c6-ba26-490b-ad4f-03437a139aea" >
+			<when expression='#[vars.iskoriscena == "true"]'>
+				<db:select doc:name="Select" doc:id="feb9633b-abeb-4867-b383-8e83d4441b07" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta where iskoriscena=true]]></db:sql>
+				</db:select>
+			</when>
+			<when expression='#[vars.iskoriscena == "false"]'>
+				<db:select doc:name="Select" doc:id="30455170-1647-4222-a13e-4e876b3c692d" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta where iskoriscena=false]]></db:sql>
+				</db:select>
+			</when>
+			<otherwise>
+				<db:select doc:name="Select" doc:id="3c9446fc-cdee-4a7f-8fa9-48383d96ea71" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta]]></db:sql>
+				</db:select>
+			</otherwise>
+		</choice>
+		<validation:is-not-null doc:name="Is not null" doc:id="8b9f770f-8f44-414e-99e7-b343285b48c7" value="#[payload.kartaID]"/>
+		<ee:transform doc:name="Transform Message" doc:id="5a19b212-290d-4c94-ad3c-75761a15f365" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllPisac" doc:id="64d1fb9b-f670-4d58-8f97-dc685a7e5082" >
+		<db:select doc:name="Select" doc:id="47c72b86-397d-4546-85d7-269be164b2e0" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Pisac]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="d3bd9ee7-a715-4735-9343-2bb236268cc1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllSala" doc:id="0d3b665e-f4c8-4411-9607-0e589680b7cd" >
+		<db:select doc:name="Select" doc:id="c710ba23-2907-40fd-b262-90294a514dfb" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Sala]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="97b817f5-2826-4f28-b349-794138fb72e7" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

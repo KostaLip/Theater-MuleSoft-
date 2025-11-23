@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_2c939c5f_0671_42cb_8049_0e9760167fbc_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| salaID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

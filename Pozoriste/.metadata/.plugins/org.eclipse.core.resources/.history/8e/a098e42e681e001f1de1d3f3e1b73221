@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="5a252862-58b9-44e4-8d07-46b2a4ab45f5" >
+		<db:generic-connection url="jdbc:postgresql://localhost:5432/Pozoriste" driverClassName="org.postgresql.Driver" user="postgres" password="postgres" />
+	</db:config>
+	<flow name="getAllKorisnik" doc:id="507583b0-ac11-4995-9c27-a077d7f88210" >
+		<db:select doc:name="Select" doc:id="f2a027f2-c000-4718-93d0-caac9e890818" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Korisnik]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="c090f7b1-c37e-4a29-aa56-03ebdf55cd40" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllKarta" doc:id="9c763ea6-b261-4aa0-a731-cbd41c395d73" >
+		<set-variable value="#[message.attributes.headers.iskoriscena]" doc:name="iskoriscena" doc:id="b90b6723-2ee4-46f3-9a68-dbc09a05b34a" variableName="iskoriscena"/>
+		<validation:is-true doc:name="Is iskoriscena valid" doc:id="41a6b2ed-a921-4fa1-8a34-9d4d3bf03eb1" expression='#[["true","false",null] contains vars.iskoriscena]'/>
+		<choice doc:name="Choice" doc:id="1154f1c6-ba26-490b-ad4f-03437a139aea" >
+			<when expression='#[vars.iskoriscena == "true"]'>
+				<db:select doc:name="Select" doc:id="feb9633b-abeb-4867-b383-8e83d4441b07" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta where iskoriscena=true]]></db:sql>
+				</db:select>
+			</when>
+			<when expression='#[vars.iskoriscena == "false"]'>
+				<db:select doc:name="Select" doc:id="30455170-1647-4222-a13e-4e876b3c692d" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta where iskoriscena=false]]></db:sql>
+				</db:select>
+			</when>
+			<otherwise>
+				<db:select doc:name="Select" doc:id="3c9446fc-cdee-4a7f-8fa9-48383d96ea71" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from Pozoriste.Karta]]></db:sql>
+				</db:select>
+			</otherwise>
+		</choice>
+		<validation:is-not-null doc:name="Is not null" doc:id="8b9f770f-8f44-414e-99e7-b343285b48c7" value="#[payload.kartaID]"/>
+		<ee:transform doc:name="Transform Message" doc:id="5a19b212-290d-4c94-ad3c-75761a15f365" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllPisac" doc:id="64d1fb9b-f670-4d58-8f97-dc685a7e5082" >
+		<db:select doc:name="Select" doc:id="47c72b86-397d-4546-85d7-269be164b2e0" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Pisac]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="d3bd9ee7-a715-4735-9343-2bb236268cc1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllTipKarte" doc:id="db997f27-bef8-4889-be36-2b1bd2441398" >
+		<db:select doc:name="Select" doc:id="7a717002-da7b-4d8c-b2a2-218e48d2bd4f" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.TipKarte]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="25b76ff7-558f-4f0a-b20b-030006ced79f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getKorisnikById" doc:id="3394fca7-85cf-450a-93fa-832a77de61d2" >
+		<db:select doc:name="Select" doc:id="1131179c-978f-4867-8138-13cc046b7d4a" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Korisnik where korisnikID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.korisnikID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="6f554ae7-06af-4667-823b-14479daeabbc" value="#[payload.korisnikid]"/>
+		<ee:transform doc:name="Transform Message" doc:id="86200070-5743-44db-938a-c2e0458e6d5d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="014eb1ca-ac44-496d-b69a-1a3ae0f010a2" >
+				<ee:transform doc:name="Transform Message" doc:id="23bfee38-65db-4c13-bd9b-fe3785903c2a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Korisnik sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="2678812f-3159-4c78-9a87-3640c9c69a95" variableName="httpStatus"/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getAllPredstava" doc:id="74553d5a-931d-4f72-86b6-748831bd19bf" >
+		<db:select doc:name="Select" doc:id="6311cb53-3c1b-4817-819d-146455a3e4ab" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Predstava]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="f0158c56-01a0-4903-a5b6-1ca22c42db7d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllSala" doc:id="0d3b665e-f4c8-4411-9607-0e589680b7cd" >
+		<db:select doc:name="Select" doc:id="c710ba23-2907-40fd-b262-90294a514dfb" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Sala]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="97b817f5-2826-4f28-b349-794138fb72e7" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllUmjetnickoDjelo" doc:id="e68bf50f-9c71-4078-a07a-5d822e10ca26" >
+		<db:select doc:name="Select" doc:id="6bc0dc6e-fddb-44a4-a62b-ac162d91ae0d" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.UmjetnickoDjelo]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="17e8013f-bdea-46a1-80e1-845852216dbb" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllGlumac" doc:id="a5f968fb-2bf5-4b67-9a2a-4b331d673bf3" >
+		<db:select doc:name="Select" doc:id="baf0cc3a-70c3-4a92-8ff0-d1f47ddf6cfe" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Glumac]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="6b198958-1da3-467f-a1d1-25b69e7cdd41" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllGledalac" doc:id="d56e0640-6fa9-49f9-9f0e-72594f67b921" >
+		<db:select doc:name="Select" doc:id="a30c8c59-efbf-40d4-a4f4-abdebc807136" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Gledalac]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="85a5086b-b433-4e77-9e29-5f4ef5230986" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getAllRepertoar" doc:id="9b03a7d1-763e-4cec-81f9-324b248bad72" >
+		<db:select doc:name="Select" doc:id="644d3d3e-387e-4652-8454-f54c3e41745b" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Repertoar]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="39da336c-f7c2-4d41-b6c7-24ae8c9a992e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="getPisacById" doc:id="da5ef416-5ecc-455d-bad8-03dae9164821" >
+		<db:select doc:name="Select" doc:id="c8a414cc-c730-4882-a942-79db602c2b8d" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Pisac where pisacID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.pisacID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="35c2085b-6d12-4bcc-b593-f4ec2e4ed5da" value="#[payload.pisacid]" />
+		<ee:transform doc:name="Transform Message" doc:id="4c086083-7ecd-46e9-90ba-624570ed64e7" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="0aa35827-a178-4a83-b8d4-31c163519e57" >
+				<ee:transform doc:name="Transform Message" doc:id="28a7041c-2514-4a8d-86b4-060cdc1b9d09" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Pisac sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="c6307ada-62ab-4d64-8c6c-6ad72d4fe212" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getSalaById" doc:id="2c939c5f-0671-42cb-8049-0e9760167fbc" >
+		<db:select doc:name="Select" doc:id="91454158-9785-460f-8d5d-231e168e3990" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Sala where salaID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.salaID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="367a257f-58c8-4276-98a8-f06f48cc7abe" value="#[payload.salaid]" />
+		<ee:transform doc:name="Transform Message" doc:id="c7b80fd0-6b89-459a-b544-22b88c018921" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="88905151-57cc-4d7e-a06c-e378be23e46d" >
+				<ee:transform doc:name="Transform Message" doc:id="6c364496-6351-4381-a477-0fe494516c66" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Sala sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="fe56a3ef-d60b-44c6-9826-65b46ec3be04" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getTipKarteById" doc:id="eb21e32f-0ad8-43a0-88f7-214e602406db" >
+		<db:select doc:name="Select" doc:id="ca6e2135-ff7a-49dd-a412-6de3f726447d" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.TipKarte where tipKarteID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.tipKarteID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="8c5a467f-556c-45a8-b1d1-d72e439fd4a1" value="#[payload.tipkarteid]" />
+		<ee:transform doc:name="Transform Message" doc:id="fd0f31a4-0486-4803-b1c7-d074586487be" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="5bc5e98e-966b-4379-945d-4e73bca07f94" >
+				<ee:transform doc:name="Transform Message" doc:id="55e38c90-3161-420e-9d8d-68357b1188ec" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Tip karte sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="b1414137-2e51-4064-82af-2beeaefff1d6" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getGlumacById" doc:id="62ca19f8-03e4-440b-84de-44114fb0c4ba" >
+		<db:select doc:name="Select" doc:id="1886e9d7-dab0-4830-81e8-b03de05cff2d" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Glumac where glumacID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.glumacID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="09de3c95-129a-4541-99f1-a114101f83a5" value="#[payload.glumacid]" />
+		<ee:transform doc:name="Transform Message" doc:id="6bd6fe45-5584-458f-9fbd-fadfb4ebc0fd" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="de90508b-17e0-4b1c-9a7a-a84ecca0041b" >
+				<ee:transform doc:name="Transform Message" doc:id="97489c5a-7dcd-4480-8f9b-9a9565aa7d3f" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Glumac sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="b76a3ddf-0dd2-4f1b-a2a6-098bb807f12b" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getUmjetnickoDjeloById" doc:id="6928bff4-2c0d-43d9-871f-d445f92d8443" >
+		<db:select doc:name="Select" doc:id="e4eac21a-07ba-4d3a-9836-ec0d4c2e1eb9" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.UmjetnickoDjelo where umjetnickoDjeloID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.umjetnickoDjeloID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="dbb914ac-3065-4cec-9ec6-ec827ca05f8e" value="#[payload.umjetnickodjeloid]" />
+		<ee:transform doc:name="Transform Message" doc:id="1025afab-c1da-48ba-96c6-b20efdae1566" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="a2c127d0-8f6c-48ee-9796-629f5646a39d" >
+				<ee:transform doc:name="Transform Message" doc:id="99e43f10-b452-4f3f-a15f-f57637a1bbe6" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Umjetnicko djelo sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="f09e89da-1ffd-4a5a-a65c-682480cc8abd" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getPredstavaById" doc:id="7e663aff-dcad-4e12-b0a7-345f774948aa" >
+		<db:select doc:name="Select" doc:id="dc94c392-7012-4047-9885-9d5463c4fcec" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Predstava where predstavaID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.predstavaID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="bdbed180-2c56-4e7f-bab5-947bb481ced6" value="#[payload.predstavaid]" />
+		<ee:transform doc:name="Transform Message" doc:id="207fe8c6-b508-4f89-9561-50908616d278" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="8c876805-e32b-49c2-9405-edc53e826925" >
+				<ee:transform doc:name="Transform Message" doc:id="3e43cd06-c12f-4054-bd75-8b099e18769d" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Predstava sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="f12c0e72-08b7-4cc8-baa6-7a83a9367b2b" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getKartaById" doc:id="f95daf7c-a7ec-4bc1-a3a0-298b89767ef7" >
+		<db:select doc:name="Select" doc:id="6e16ac4b-d13d-48c2-bc2a-807b0d3ec8c3" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Karta where kartaID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.kartaID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="5dedd79f-84de-4b4a-b397-439952c20432" value="#[payload.kartaid]" />
+		<ee:transform doc:name="Transform Message" doc:id="ca0ed5a1-9688-43d6-a1b6-7654d8f3de14" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="bd693c12-ff29-46bb-91b4-179db5fc56ea" >
+				<ee:transform doc:name="Transform Message" doc:id="6836fd4d-7613-4241-ad64-8428355dc0d1" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Karta sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="1ab61116-c722-41d4-a4ca-ac386eeabec6" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getGledalacById" doc:id="8fcb51f9-270d-4646-ae0e-7983f8b9f4b2" >
+		<db:select doc:name="Select" doc:id="ac91b5f9-d93e-4e57-bb57-bb1b8d36999e" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Gledalac where gledalacID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.gledalacID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="1ce8ffcc-bdc8-4615-90d2-6a66949aea8d" value="#[payload.gledalacid]" />
+		<ee:transform doc:name="Transform Message" doc:id="a0ce690c-f95c-4bfa-b4b0-5a809e89026e" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1d62004d-8bc4-4557-85f2-31c250ce82b2" >
+				<ee:transform doc:name="Transform Message" doc:id="8fde6d29-ec99-4cce-a2f8-8c5c11f1658d" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Gledalac sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="fd84e0c8-48d4-4dd6-ad32-27b77b06551b" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="getRepertoarById" doc:id="f1dc4f97-d6b8-41b8-ab2d-d56551fc55b2" >
+		<db:select doc:name="Select" doc:id="c693c9e8-f61a-4aee-8d73-885b62dce6b0" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Repertoar where repertoarID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.repertoarID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="7c1c66da-aa8f-497b-982e-526c6dd0b4fd" value="#[payload.repertoarid]" />
+		<ee:transform doc:name="Transform Message" doc:id="57539585-0363-452a-8984-4cd4666d1766" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="159f2ffd-d898-4f53-9ca5-fd309cfb06e2" >
+				<ee:transform doc:name="Transform Message" doc:id="f3c0c2de-a746-44cc-8cd4-c1b3aec69ae6" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Repertoar sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="d8d36228-ba38-43e3-b4b2-330e29074428" variableName="httpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="deleteGlumacById" doc:id="1eaf53f1-a594-4c71-b0f0-64adaac27a3c" >
+		<set-variable value="#[message.attributes.uriParams.glumacID]" doc:name="Set Variable" doc:id="2f8b5847-60cc-4d57-a515-2428f90f95ac" variableName="ID"/>
+		<db:select doc:name="Select" doc:id="bfa5a193-f41a-441c-b3ff-e436063c1c0a" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Glumac where glumacID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.glumacID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="7cea2302-fd5f-4ad4-b482-26513b5080cf" value="#[payload.glumacid]"/>
+		<db:delete doc:name="Delete" doc:id="99d05bf3-0bfb-46e6-ab19-f984adac7d63" config-ref="Database_Config">
+			<db:sql><![CDATA[delete from Pozoriste.Glumac where glumacID=:id]]></db:sql>
+			<db:input-parameters><![CDATA[#[{
+	id: vars.ID
+}]]]></db:input-parameters>
+		</db:delete>
+		<ee:transform doc:name="Transform Message" doc:id="d4f6c4d4-a2eb-419d-8546-bf1ed44b5b5c">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Glumac sa datim ID je obrisan"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="e8c929b7-b277-4868-a771-00ccd26e5933" >
+				<ee:transform doc:name="Transform Message" doc:id="db1cac6f-eef9-4b58-8419-f799aaa36c80" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Glumac sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="a27f38cf-c9d5-46e7-87ef-77fa7dd772f0" variableName="HttpStatus"/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="deleteKartaById" doc:id="d4c5bba1-5784-49c6-aef0-9305242c8c6c" >
+		<set-variable value="#[message.attributes.uriParams.kartaID]" doc:name="Set Variable" doc:id="197eedd5-4453-448a-baa8-ac5b5715c65c" variableName="ID" />
+		<db:select doc:name="Select" doc:id="8a224323-2c09-44e4-9863-93a56968bd48" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from Pozoriste.Karta where kartaID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: message.attributes.uriParams.kartaID
+}]]]></db:input-parameters>
+		</db:select>
+		<validation:is-not-null doc:name="Is not null" doc:id="d19305b9-814f-4445-b0b5-b50e2a47787f" value="#[payload.kartaid]" />
+		<db:delete doc:name="Delete" doc:id="ed37536d-2eee-41d2-855e-0c4b69218860" config-ref="Database_Config" >
+			<db:sql ><![CDATA[delete from Pozoriste.Karta where kartaID=:id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	id: vars.ID
+}]]]></db:input-parameters>
+		</db:delete>
+		<ee:transform doc:name="Transform Message" doc:id="f00a2962-a425-44ec-b34e-3c75271afcaa" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Karta sa datim ID je obrisana"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="839c47b0-ee34-4bfe-becd-fb512f790970" >
+				<ee:transform doc:name="Transform Message" doc:id="089efcae-6cad-493d-82b5-710e587b4f8f" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Karta sa datim ID ne postoji"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<set-variable value="404" doc:name="Set Variable" doc:id="40655d23-15d5-44c5-aaf0-6d32ed7351d6" variableName="HttpStatus" />
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

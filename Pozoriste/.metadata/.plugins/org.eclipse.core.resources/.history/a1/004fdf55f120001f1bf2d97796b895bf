@@ -1,0 +1,19 @@
+{
+  "kartaID": 6,
+  "brKarte": "6FF6FF6",
+  "cijenaKarte": 1900,
+  "iznosPopusta": 0,
+  "predstavaID": 6,
+  "gledalacID": 1,
+  "tipKarteID": 1,
+  "tipSjedista": "balkon"
+}{
+  "kartaID": 9,
+  "brKarte": "9II9II9",
+  "cijenaKarte": 2600,
+  "iznosPopusta": 0,
+  "predstavaID": 9,
+  "gledalacID": 3,
+  "tipKarteID": 4,
+  "tipSjedista": "balkon"
+}

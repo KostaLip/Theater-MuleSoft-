@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="5a252862-58b9-44e4-8d07-46b2a4ab45f5" >
+		<db:generic-connection url="jdbc:postgresql://localhost:5432/Pozoriste" driverClassName="org.postgresql.Driver" user="postgres" password="postgres" />
+	</db:config>
+	<flow name="getAllKorisnik" doc:id="507583b0-ac11-4995-9c27-a077d7f88210" >
+		<db:select doc:name="Select" doc:id="f2a027f2-c000-4718-93d0-caac9e890818" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from Pozoriste.Korisnik]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="c090f7b1-c37e-4a29-aa56-03ebdf55cd40" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

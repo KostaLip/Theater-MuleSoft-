@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_64d1fb9b_f670_4d58_8f97_dc685a7e5082_Output_Payload = Array<{  imePisca: String,   prezimePisca: String,   pisacID?: Number,   _?: Any}>
+

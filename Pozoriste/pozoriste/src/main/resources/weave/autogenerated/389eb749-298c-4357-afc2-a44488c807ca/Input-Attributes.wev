@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_389eb749_298c_4357_afc2_a44488c807ca_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| pisacID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

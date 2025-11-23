@@ -1,0 +1,13 @@
+%dw 2.0
+
+type auto_62ca19f8_03e4_440b_84de_44114fb0c4ba_Output_Payload = {
+  imeGlum: String, 
+  adresaGlum: String, 
+  predstavaID: Number, 
+  gradGlum: String, 
+  glumacID?: Number, 
+  prezimeGlum: String, 
+  kontaktGlum: String, 
+  _?: Any
+}
+

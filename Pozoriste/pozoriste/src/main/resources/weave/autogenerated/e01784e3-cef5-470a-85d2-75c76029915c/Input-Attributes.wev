@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_e01784e3_cef5_470a_85d2_75c76029915c_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| umjetnickoDjeloID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

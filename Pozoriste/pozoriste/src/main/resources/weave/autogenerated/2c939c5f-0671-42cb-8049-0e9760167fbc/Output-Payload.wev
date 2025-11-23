@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_2c939c5f_0671_42cb_8049_0e9760167fbc_Output_Payload = {
+  salaID?: Number, 
+  brMjesta: Number, 
+  brSale: String, 
+  _?: Any
+}
+

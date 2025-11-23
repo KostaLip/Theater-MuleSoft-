@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;pozoriste/src/main/mule/pozoriste.xml&apos; to &apos;interface.xml&apos;" description="Rename resource &apos;pozoriste.xml&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="src/main/mule/pozoriste.xml" name="interface.xml" stamp="1716986977951" updateReferences="true"/>
+</session>

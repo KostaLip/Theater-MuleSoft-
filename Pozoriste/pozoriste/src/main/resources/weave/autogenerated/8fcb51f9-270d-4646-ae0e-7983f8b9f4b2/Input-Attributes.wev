@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_8fcb51f9_270d_4646_ae0e_7983f8b9f4b2_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| gledalacID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

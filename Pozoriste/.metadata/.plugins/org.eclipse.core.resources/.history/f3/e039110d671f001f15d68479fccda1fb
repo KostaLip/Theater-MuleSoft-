@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="pozoriste-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="pozoriste-config" api="resource::5e27da86-15b7-4c1d-915a-2bce782441bb:pozoriste:1.0.3:raml:zip:pozoriste.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <flow name="pozoriste-main">
+        <http:listener config-ref="pozoriste-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="pozoriste-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="pozoriste-console">
+        <http:listener config-ref="pozoriste-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="pozoriste-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="put:\gledalac\(gledalacID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="gledalacID">attributes.uriParams.'gledalacID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\glumac\(glumacID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="glumacID">attributes.uriParams.'glumacID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\karta\(kartaID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="kartaID">attributes.uriParams.'kartaID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\korisnik\(korisnikID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="korisnikID">attributes.uriParams.'korisnikID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\pisac\(pisacID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="pisacID">attributes.uriParams.'pisacID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\predstava\(predstavaID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="predstavaID">attributes.uriParams.'predstavaID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\repertoar\(repertoarID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="repertoarID">attributes.uriParams.'repertoarID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\sala\(salaID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="salaID">attributes.uriParams.'salaID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\tipKarte\(tipKarteID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="tipKarteID">attributes.uriParams.'tipKarteID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="put:\umjetnickoDjelo\(umjetnickoDjeloID):application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:variables>
+                <ee:set-variable variableName="umjetnickoDjeloID">attributes.uriParams.'umjetnickoDjeloID'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Updated!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="delete:\gledalac\(gledalacID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="6ff88455-b3c0-4a17-b8d1-84928dd63577" name="deleteGledalacById"/>
+    </flow>
+    <flow name="delete:\glumac\(glumacID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="5022963a-a7bd-4bf0-b992-bda3ea2666a9" name="deleteGlumacById" />
+    </flow>
+    <flow name="delete:\karta\(kartaID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="fc302dc8-fe75-47b6-b8b3-e05806896c69" name="deleteKartaById" />
+    </flow>
+    <flow name="delete:\korisnik\(korisnikID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="2335aa00-6cfa-412d-934d-c0936cccf1d6" name="deleteKorisnikById"/>
+    </flow>
+    <flow name="delete:\pisac\(pisacID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="0fc13fa1-b5d6-4afe-9675-5d3ff04b21d1" name="deletePisacById"/>
+    </flow>
+    <flow name="delete:\predstava\(predstavaID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="f19cc260-2d40-4118-b8b2-5269a20161b6" name="deletePredstavaById"/>
+    </flow>
+    <flow name="delete:\repertoar\(repertoarID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="e3caea0b-cc67-436a-803c-6a9b352c89ae" name="deleteRepertoarById"/>
+    </flow>
+    <flow name="delete:\sala\(salaID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="87e1bd4e-4d4d-4460-92ef-7447550be67a" name="deleteSalaById"/>
+    </flow>
+    <flow name="delete:\tipKarte\(tipKarteID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="05105259-641b-49be-b166-be7647830c90" name="deleteTipKarteById"/>
+    </flow>
+    <flow name="delete:\umjetnickoDjelo\(umjetnickoDjeloID):pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="5fc603ad-6310-4365-b02c-7703745eba88" name="deleteUmjetnickoDjeloById"/>
+    </flow>
+    <flow name="get:\gledalac:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="aa3e8ded-42f6-4500-8bd1-49108005addc" name="getAllGledalac" />
+    </flow>
+    <flow name="get:\glumac:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="374d93b9-ea00-4603-9a87-a608e940e7f5" name="getAllGlumac" />
+    </flow>
+    <flow name="get:\karta:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="b4899a0d-18e4-4baf-b180-486052582ac7" name="getAllKarta" />
+    </flow>
+    <flow name="get:\korisnik:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="25515648-52c1-400f-985a-2c97ca334962" name="getAllKorisnik" />
+    </flow>
+    <flow name="get:\pisac:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="43ee6266-8e3b-4341-8e2c-5471b3183972" name="getAllPisac" />
+    </flow>
+    <flow name="get:\predstava:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="e3036993-6fd1-469c-8c05-d8f8304f8390" name="getAllPredstava" />
+    </flow>
+    <flow name="get:\repertoar:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="68f4b1e9-c11e-466a-a384-392fc6dfaafe" name="getAllRepertoar" />
+    </flow>
+    <flow name="get:\sala:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="6a7fa29f-e03c-4285-bedf-c8939505b9f3" name="getAllSala" />
+    </flow>
+    <flow name="get:\tipKarte:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="96bc3495-621f-4e6f-ace3-fedb0cc6fd86" name="getAllTipKarte" />
+    </flow>
+    <flow name="get:\umjetnickoDjelo:pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="88c86de8-693d-4339-a43c-be57ce97a1b6" name="getAllUmjetnickoDjelo" />
+    </flow>
+    <flow name="get:\gledalac\(gledalacID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="d369f910-0e70-4a36-aa8f-5ae7d18507b7" name="getGledalacById" />
+    </flow>
+    <flow name="get:\glumac\(glumacID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="53a33db5-c1cd-4b51-8fef-c1e550ed0443" name="getGlumacById" />
+    </flow>
+    <flow name="get:\karta\(kartaID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="530c745b-69eb-4b9e-bb37-b1152c364480" name="getKartaById" />
+    </flow>
+    <flow name="get:\korisnik\(korisnikID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="75a8e4d8-aeb4-484c-b893-4e4d33e941b4" name="getKorisnikById" />
+    </flow>
+    <flow name="get:\pisac\(pisacID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="ddcb3769-2d80-42cf-bfd9-7b4f23949d92" name="getPisacById" />
+    </flow>
+    <flow name="get:\predstava\(predstavaID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="ff93143f-ffdb-48a1-ae3f-aefc554d05da" name="getPredstavaById" />
+    </flow>
+    <flow name="get:\repertoar\(repertoarID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="e4685938-acbe-41b7-b314-a87004555ddf" name="getRepertoarById" />
+    </flow>
+    <flow name="get:\sala\(salaID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="1b397433-c9a0-487c-87cf-ac34aa35ee47" name="getSalaById" />
+    </flow>
+    <flow name="get:\tipKarte\(tipKarteID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="9e2c745f-5319-49b7-be96-f65013c9e0ea" name="getTipKarteById" />
+    </flow>
+    <flow name="get:\umjetnickoDjelo\(umjetnickoDjeloID):pozoriste-config">
+        <flow-ref doc:name="Flow Reference" doc:id="03d238b1-c631-4e03-a731-68ef7f4d95a5" name="getUmjetnickoDjeloById" />
+    </flow>
+    <flow name="post:\gledalac:application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Added!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\glumac:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="6c16c7e8-36b4-468b-be33-601433fd8bdc" name="postGlumac"/>
+    </flow>
+    <flow name="post:\karta:application\json:pozoriste-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Added!"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="post:\korisnik:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="2c0354b4-6c45-46ec-9c1c-78e2369602f6" name="postKorisnik"/>
+    </flow>
+    <flow name="post:\pisac:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="ac7ecdbb-b458-48bf-b17a-c1d2797abee0" name="postPisac"/>
+    </flow>
+    <flow name="post:\predstava:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="436edc21-e18f-4a0e-a8f9-24e0e90d4d62" name="postPredstava"/>
+    </flow>
+    <flow name="post:\repertoar:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="48325d5d-2cd6-472a-8a4a-c17664f799ef" name="postRepertoar"/>
+    </flow>
+    <flow name="post:\sala:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="23681dd1-2505-490a-a549-f4d5232cf8bb" name="postSala"/>
+    </flow>
+    <flow name="post:\tipKarte:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="02942371-7840-4070-b4a6-c352baa9a855" name="postTipKarte"/>
+    </flow>
+    <flow name="post:\umjetnickoDjelo:application\json:pozoriste-config">
+		<flow-ref doc:name="Flow Reference" doc:id="8b8c455a-d807-4f80-b960-e3bca025a02d" name="postUmjetnickoDjelo"/>
+    </flow>
+</mule>

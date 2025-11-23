@@ -1,0 +1,11 @@
+%dw 2.0
+
+type auto_bda76248_c5e6_4cc2_9ced_662ec2b41482_Input_Payload = {
+  vrijemeRepDo: String, 
+  brPredstava: Number, 
+  repertoarID?: Number, 
+  vrijemeRepOd: String, 
+  korisnikID: Number, 
+  _?: Any
+}
+

@@ -1,0 +1,11 @@
+%dw 2.0
+
+type auto_4ab5e3e7_a695_4a88_9388_e794e1d4c2d0_Input_Payload = {
+  predstavaID?: Number, 
+  salaID: Number, 
+  umjetnickoDjeloID: Number, 
+  repertoarID: Number, 
+  vrijemePocetka: String, 
+  _?: Any
+}
+

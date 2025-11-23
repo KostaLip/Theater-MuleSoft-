@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_b3c03d93_33fb_4c32_9c41_1a75740d0b23_Input_Payload = {
+  imePisca: String, 
+  prezimePisca: String, 
+  pisacID?: Number, 
+  _?: Any
+}
+

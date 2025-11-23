@@ -1,0 +1,101 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>2</kartaID>
+  <brKarte>dmaskdmask</brKarte>
+  <cijenaKarte>999</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>1</predstavaID>
+  <gledalacID>1</gledalacID>
+  <tipKarteID>1</tipKarteID>
+  <tipSjedista>parter</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>5</kartaID>
+  <brKarte>5EE5EE5</brKarte>
+  <cijenaKarte>1500</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>5</predstavaID>
+  <gledalacID>3</gledalacID>
+  <tipKarteID>3</tipKarteID>
+  <tipSjedista>parter</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>10</kartaID>
+  <brKarte>1JJ1JJ1</brKarte>
+  <cijenaKarte>1400</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>10</predstavaID>
+  <gledalacID>4</gledalacID>
+  <tipKarteID>3</tipKarteID>
+  <tipSjedista>parter</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>11</kartaID>
+  <brKarte>ksaodkoasjdasinas</brKarte>
+  <cijenaKarte>1000</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>2</predstavaID>
+  <gledalacID>2</gledalacID>
+  <tipKarteID>2</tipKarteID>
+  <tipSjedista>parter</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>3</kartaID>
+  <brKarte>3CC3CC3</brKarte>
+  <cijenaKarte>900</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>3</predstavaID>
+  <gledalacID>4</gledalacID>
+  <tipKarteID>5</tipKarteID>
+  <tipSjedista>terasa</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>8</kartaID>
+  <brKarte>8HH8HH8</brKarte>
+  <cijenaKarte>1050</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>8</predstavaID>
+  <gledalacID>2</gledalacID>
+  <tipKarteID>5</tipKarteID>
+  <tipSjedista>terasa</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>4</kartaID>
+  <brKarte>4DD4DD4</brKarte>
+  <cijenaKarte>1100</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>4</predstavaID>
+  <gledalacID>5</gledalacID>
+  <tipKarteID>4</tipKarteID>
+  <tipSjedista>terasa</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>7</kartaID>
+  <brKarte>7GG7GG7</brKarte>
+  <cijenaKarte>850</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>7</predstavaID>
+  <gledalacID>2</gledalacID>
+  <tipKarteID>2</tipKarteID>
+  <tipSjedista>parter</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>6</kartaID>
+  <brKarte>6FF6FF6</brKarte>
+  <cijenaKarte>950</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>6</predstavaID>
+  <gledalacID>1</gledalacID>
+  <tipKarteID>1</tipKarteID>
+  <tipSjedista>balkon</tipSjedista>
+</Karta><?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>9</kartaID>
+  <brKarte>9II9II9</brKarte>
+  <cijenaKarte>1300</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>9</predstavaID>
+  <gledalacID>3</gledalacID>
+  <tipKarteID>4</tipKarteID>
+  <tipSjedista>balkon</tipSjedista>
+</Karta>

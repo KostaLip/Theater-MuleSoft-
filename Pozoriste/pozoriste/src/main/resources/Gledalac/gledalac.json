@@ -1,0 +1,62 @@
+[
+  {
+    "gledalacID": 1,
+    "imeGled": "Dusan",
+    "prezimeGled": "Radulovic",
+    "datumRodjenja": "2002-12-11",
+    "jmbgGled": "3156284980256",
+    "gradGled": "Crvenka",
+    "adresaGled": "Kralja Petra 2",
+    "kontaktGled": "dusanemail.com",
+    "kartaIskoriscena": true,
+    "pol": "musko"
+  },
+  {
+    "gledalacID": 2,
+    "imeGled": "Tijana",
+    "prezimeGled": "Boskovic",
+    "datumRodjenja": "1996-08-08",
+    "jmbgGled": "9281640925645",
+    "gradGled": "Bileca",
+    "adresaGled": "Vojvode Stepe 4",
+    "kontaktGled": "tijanaemail.com",
+    "kartaIskoriscena": false,
+    "pol": "zensko"
+  },
+  {
+    "gledalacID": 1,
+    "imeGled": "Dusan",
+    "prezimeGled": "Radulovic",
+    "datumRodjenja": "2002-12-11",
+    "jmbgGled": "3156284980256",
+    "gradGled": "Crvenka",
+    "adresaGled": "Kralja Petra 2",
+    "kontaktGled": "dusanemail.com",
+    "kartaIskoriscena": true,
+    "pol": "musko"
+  },
+  {
+    "gledalacID": 5,
+    "imeGled": "Todor",
+    "prezimeGled": "Pjescic",
+    "datumRodjenja": "1998-02-02",
+    "jmbgGled": "3524178452745",
+    "gradGled": "Sombor",
+    "adresaGled": "Jevrejska 14",
+    "kontaktGled": "todoremail.com",
+    "kartaIskoriscena": true,
+    "pol": "musko"
+  },
+  {
+    "gledalacID": 4,
+    "imeGled": "Jovana",
+    "prezimeGled": "Milovic",
+    "datumRodjenja": "1999-07-03",
+    "jmbgGled": "7341564926856",
+    "gradGled": "Kraljevo",
+    "adresaGled": "Kralja Aleksandra 32",
+    "kontaktGled": "jovanaemail.com",
+    "kartaIskoriscena": false,
+    "pol": "zensko"
+  }
+]

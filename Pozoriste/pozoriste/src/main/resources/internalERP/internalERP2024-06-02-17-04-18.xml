@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Karta>
+  <kartaID>13</kartaID>
+  <brKarte>3CC3CC3</brKarte>
+  <cijenaKarte>500</cijenaKarte>
+  <iznosPopusta>0</iznosPopusta>
+  <predstavaID>3</predstavaID>
+  <gledalacID>4</gledalacID>
+  <tipKarteID>5</tipKarteID>
+  <tipSjedista>balkon</tipSjedista>
+</Karta>

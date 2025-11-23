@@ -1,0 +1,13 @@
+%dw 2.0
+
+type auto_9beea1f1_9b2c_4b0a_b636_920670316507_Input_Payload = {
+  imeGlum: String, 
+  adresaGlum: String, 
+  predstavaID: Number, 
+  gradGlum: String, 
+  glumacID?: Number, 
+  prezimeGlum: String, 
+  kontaktGlum: String, 
+  _?: Any
+}
+

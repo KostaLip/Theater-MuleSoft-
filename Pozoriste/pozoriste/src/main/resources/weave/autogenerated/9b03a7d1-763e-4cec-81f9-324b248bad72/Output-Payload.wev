@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_9b03a7d1_763e_4cec_81f9_324b248bad72_Output_Payload = Array<{  vrijemeRepDo: String,   brPredstava: Number,   repertoarID?: Number,   vrijemeRepOd: String,   korisnikID: Number,   _?: Any}>
+

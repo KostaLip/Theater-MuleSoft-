@@ -1,0 +1,13 @@
+%dw 2.0
+
+type auto_5efa4dd1_998a_45d4_ba7f_1966e2a6369f_Input_Payload = {
+  prezimeKor: String, 
+  imeKor: String, 
+  jmbg: String, 
+  korisnikID?: Number, 
+  kontaktKor: String, 
+  adresaKor: String, 
+  gradKor: String, 
+  _?: Any
+}
+

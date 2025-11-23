@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_d4c5bba1_5784_49c6_aef0_9305242c8c6c_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| kartaID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

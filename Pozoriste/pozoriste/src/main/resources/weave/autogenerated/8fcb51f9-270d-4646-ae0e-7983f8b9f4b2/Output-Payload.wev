@@ -1,0 +1,15 @@
+%dw 2.0
+
+type auto_8fcb51f9_270d_4646_ae0e_7983f8b9f4b2_Output_Payload = {
+  jmbgGled: String, 
+  kontaktGled: String, 
+  datumRodjenja: String, 
+  adresaGled: String, 
+  gledalacID?: Number, 
+  imeGled: String, 
+  gradGled: String, 
+  pol: String, 
+  prezimeGled: String, 
+  _?: Any
+}
+

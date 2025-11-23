@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_bda76248_c5e6_4cc2_9ced_662ec2b41482_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| repertoarID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

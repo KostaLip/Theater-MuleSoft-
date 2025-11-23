@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_fa0d7da0_417b_40ca_a1a0_d2c9b733a050_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| umjetnickoDjeloID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

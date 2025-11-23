@@ -1,0 +1,2243 @@
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+<flow name="get:\brend" doc:id="b75aff79-9d33-4f45-a71e-b94206499844">
+<db:select doc:name="Učitavanje Svih Brendova" doc:id="7a795387-6268-44b3-bf21-9838fde7e376" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblBrend ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="27cc3218-4b5e-445c-a2e7-e5cee5e61231" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="d2fe8321-0cf6-47b0-83f7-40301bd9e221">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="bd12741b-725c-4c37-807f-731924705201">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o brendovima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="027f086c-3624-456a-9c05-7197cbeb504d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { brendID: item.brendID, nazivBrenda: item.nazivBrenda }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="fc013677-1f7c-47bc-ac63-1f192340ce64" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="b85380f5-f2fc-40c1-9dfe-e82d2f971af1">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\brend" doc:id="f96eca2f-365f-46cd-a7db-d65cdc43b005">
+<db:insert doc:name="Upis Brenda" doc:id="e8f8236c-3628-4ba7-833a-6b2f9bf2ede1" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblBrend (nazivBrenda) values (:nazivBrenda) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivBrenda': message.payload.nazivBrenda }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="3a491bc5-6e96-463a-abaa-6200776e4629">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi brend" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="91cc32f4-a54e-4eef-956e-c9e0c3293145" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f3bdb67a-3055-48c8-b7f5-b6ed56c8abb2" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="632cbff6-ed3a-4379-b1ba-aef55f84cd98">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\brend\(brendID)" doc:id="90e81177-9f0f-4bcb-ae16-9769cf592e71">
+<db:select doc:name="Učitavanje Brenda" doc:id="0f0a75c5-3764-4705-a03d-216c7dc974bf" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblBrend where brendID = :brendID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'brendID': attributes.uriParams.brendID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Brend Postoji" doc:id="93827e84-69a6-413d-9bea-68c767a6a807" value="#[payload.brendID]"/>
+<ee:transform doc:name="Transform Message" doc:id="40ff1893-454d-48be-aab2-6f8dd68edfb4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { brendID: item.brendID, nazivBrenda: item.nazivBrenda }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="524a8677-3544-4a0a-ab14-78fa418a226d" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="ef2410ec-78cc-4788-b5af-96926f76794b">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Brend nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="af4c2faa-5737-4837-b030-afad4539653e" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="04033eec-b869-4bfb-a942-a9090d4b9b5c" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="6261cda2-1135-4ea6-9755-ee56979e54a7">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="356d93fc-6cc4-43e8-8268-7f22dd090a58" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="420a0fac-815d-4df8-8a50-f823eee8b120">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID brenda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="791f4dc0-ab06-457f-9081-050a43c82fbb" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\brend\(brendID)" doc:id="4fc2839d-45e2-45a7-96c3-bb09e09e927e">
+<set-variable value="#[payload]" doc:name="Body" doc:id="3236e3af-76ff-462a-a8cb-36ae89e85778" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.brendID]" doc:name="ID" doc:id="9e613a20-7be9-41cb-a870-39c5d686072e" variableName="brendID"/>
+<db:select doc:name="Pronalaženje Brenda" doc:id="fa408021-55ac-4094-bfe4-32d0070047f6" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select brendID from tblBrend where brendID = :brendID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'brendID': vars.brendID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Brend Postoji" doc:id="845f48f3-d179-4f7e-874a-54269c4e33e4" value="#[payload.brendID]"/>
+<db:update doc:name="Ažuriranje Brenda" doc:id="234869c2-9b8f-470c-8b7b-209b7cf6aff1" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblBrend set nazivBrenda = :nazivBrenda where brendID = :idBrenda ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivBrenda': vars.telo.nazivBrenda, 'idBrenda': vars.brendID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="953b0cdc-585e-4e1a-9160-69a78ea43d09">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci brenda su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="0061a54b-c537-4a1f-8c45-b9d232639798" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="fc6110bd-5604-48d5-ae5f-636b5818a6f1">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Brend nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="6ba9e1c8-cdea-4271-8db1-810a89e4a107" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="cf738c8f-0082-4fd1-a27b-12ef74cc2a36" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="95df6a60-6af1-49a9-b598-42c2d3d8126e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="358e29f6-e2c2-449c-8192-4f0ed046670c" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="fbbc0547-6de6-4c48-b271-33fc0d08529a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID brenda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="774cd599-0357-4710-9714-8bb8d45a76a0" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\brend\(brendID)" doc:id="c64bffff-14c3-4667-a520-2809e3d819c8">
+<set-variable value="#[attributes.uriParams.brendID]" doc:name="ID" doc:id="fc0a7573-30e3-45ee-b4e6-85795c47a92e" variableName="brendID"/>
+<db:select doc:name="Pronalaženje Brenda" doc:id="c9579f04-42a7-4303-9b4a-d074cb41584e" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select brendID from tblBrend where brendID = :brendID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'brendID': vars.brendID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Brend Postoji" doc:id="d579ff55-f664-4244-87f6-b08b96154e84" value="#[payload.brendID]"/>
+<db:delete doc:name="Brisanje Brenda" doc:id="57486e98-f0ed-4b08-910a-a9b6fa6ffce4" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblBrend where brendID = :brendID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'brendID': vars.brendID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="c525043d-be60-40b8-82c3-4efca7e905c1">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Brend je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="bec89ed3-e51f-4cd1-ac73-dd53407fe935" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="fdbe8b7c-63af-4c68-9cc0-23c387eed2f2">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Brend nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="c93b45c2-f528-4320-b37f-2fff5598d396" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8ecea5f4-0a30-422c-9c28-a96e65e4c0fd" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="3c5691ef-e84f-419d-9530-baf472ceceee">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4858ed0a-597c-4cce-ba55-fe6d132c3d1b" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="04bcf49c-2b33-4cf1-a863-2f08e294dd5c">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID brenda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="cbd25e0d-7beb-4ae7-b83d-bef9b9adc472" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\kupac" doc:id="fc34bb03-f3ab-41bd-a91f-ed602e83314a">
+<db:select doc:name="Učitavanje Svih Kupaca" doc:id="12005167-e081-4cbd-bcd0-f9eebb05bb91" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblKupac ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="8dd5d2f1-13f6-4fdb-863e-5c566d375196" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="3d74d595-b7d6-485e-8f49-e40f73584939">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="d2901138-973f-4461-a980-1713259c248f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o kupcima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="48fb8c3f-8c88-44a5-add8-4fedef790dac">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { kupacID: item.kupacID, ime: item.ime, prezime: item.prezime, email: item.email, brojTelefona: item.brojTelefona }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a7351ec0-c584-42f4-bbe0-22a4c7ae716a" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="e6338095-3015-4172-aa30-66d89414d652">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\kupac" doc:id="54d6dbe8-97c7-4912-93aa-aa37afa43cb4">
+<db:insert doc:name="Upis Kupca" doc:id="6e2a73aa-128b-4c1b-969c-0d18b96b44cf" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblKupac (ime, prezime, email, brojTelefona) values (:ime, :prezime, :email, :brojTelefona) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'ime': message.payload.ime, 'prezime': message.payload.prezime, 'email': message.payload.email, 'brojTelefona': message.payload.brojTelefona }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="39807a16-d37e-4c87-ad99-2d00eb23c4c0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi kupac" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="031466e8-b2be-45de-a66b-ff0f2b899d20" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5552e1eb-ca06-4a9d-8879-e1db014c8947" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="b192c9ab-a176-4c52-95c1-0a604321a4e2">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\kupac\(kupacID)" doc:id="c3e6ad19-80da-4950-a017-7417716ef43b">
+<db:select doc:name="Učitavanje Kupca" doc:id="638d48bf-0f6c-4863-88f9-4bb33db3e0a9" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblKupac where kupacID = :kupacID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kupacID': attributes.uriParams.kupacID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Kupac Postoji" doc:id="c09f0df9-4b8e-4528-97d6-dd3561548598" value="#[payload.kupacID]"/>
+<ee:transform doc:name="Transform Message" doc:id="886ae3b2-5579-497d-84d0-431503f74917">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { kupacID: item.kupacID, ime: item.ime, prezime: item.prezime, email: item.email, brojTelefona: item.brojTelefona }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="faaa193f-b7cb-4d25-85b9-e73ca305f62e" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="d1efb7e6-db51-4de9-b9b5-41dc1a7a5f23">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Kupac nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="91dd5a5f-d193-412c-b6ef-ac3d515f27cf" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5c787542-df8a-4315-963a-8ee68e397786" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="ebed5331-1fa2-468d-8df2-e824c0902393">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="fc9c68d2-ebaf-42bb-b76f-f73b0e2ae14a" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="c7131261-4e37-499d-ace3-4fd7d0f7bb9b">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID kupca" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="89de7c47-1702-4c9b-9ca4-a1a723533892" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\kupac\(kupacID)" doc:id="7f45181f-2fa1-4bca-9ee3-cee75e0a6114">
+<set-variable value="#[payload]" doc:name="Body" doc:id="61827e1d-84b3-4339-8044-dddbdb01e88f" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.kupacID]" doc:name="ID" doc:id="1ce687d1-62a1-4a3b-a2e9-1ecd0c902843" variableName="kupacID"/>
+<db:select doc:name="Pronalaženje Kupca" doc:id="18e62ea7-f0c2-4425-a754-86acde7126b6" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select kupacID from tblKupac where kupacID = :kupacID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kupacID': vars.kupacID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Kupac Postoji" doc:id="6db7fd1d-c269-4116-9f1b-ad63747808e9" value="#[payload.kupacID]"/>
+<db:update doc:name="Ažuriranje Kupca" doc:id="12718753-1eec-40d7-96ab-d524855ad945" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblKupac set ime = :ime, prezime = :prezime, email = :email, brojTelefona = :brojTelefona where kupacID = :idKupca ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'ime': vars.telo.ime, 'prezime': vars.telo.prezime, 'email': vars.telo.email, 'brojTelefona': vars.telo.brojTelefona, 'idKupca': vars.kupacID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="c2affc6e-72fb-40e2-a78a-101596a5a9e5">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci kupca su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="da81c057-d805-4081-9f60-ddb8374a7306" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="0a181384-7149-4c4b-8943-ed6979ae574d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Kupac nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="504abb4b-9226-4ed3-a8d0-003835a79f18" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="ffc4720f-51a6-4cce-9fcd-a6963356a0fe" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="78b39e05-a67b-4678-81bc-3fff24833f87">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="b24facd6-c860-4cf9-9e23-3b7e6bd64fac" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="dfbc3972-5635-4fcc-a266-b398dbdfa219">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID kupca" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="230816b7-9f97-4ec7-8ca7-dd66f1d4419b" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\kupac\(kupacID)" doc:id="538464a9-2a43-4031-9b28-38d28ec41ae5">
+<set-variable value="#[attributes.uriParams.kupacID]" doc:name="ID" doc:id="50c715e4-a3be-44e0-a66d-f6cfb1db2b18" variableName="kupacID"/>
+<db:select doc:name="Pronalaženje Kupca" doc:id="4d06c10b-2866-4b8d-8a03-d4f7c768e7dd" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select kupacID from tblKupac where kupacID = :kupacID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kupacID': vars.kupacID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Kupac Postoji" doc:id="23e0e5bc-6c0a-46ad-a632-ae7de4d7e6b8" value="#[payload.kupacID]"/>
+<db:delete doc:name="Brisanje Kupca" doc:id="30bba637-bbb5-4f0b-8328-0c49ee24ab65" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblKupac where kupacID = :kupacID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kupacID': vars.kupacID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="f8f78682-5f7c-48ea-80cd-9e544a8bd95c">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Kupac je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8f9b5629-1fa7-4262-b7ad-120136e5908a" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="c3749305-c1c4-4dea-8e5e-832295fc22e3">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Kupac nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="d95eb550-c76c-47aa-90bb-3b177526c927" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8ebeb7f6-a0a7-481b-bf0a-222f927c9533" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="d1511547-8b7a-4e60-b786-2f685d1fd87a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="c74d2b6f-93a7-4e49-8c88-2e3cb11ac2ca" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="2613b919-0582-4848-a976-c6e03db03c20">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID kupca" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="cad41c95-0a8e-47d5-8e3c-a4f1cf9be5a3" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\model" doc:id="11f8eca7-88c4-4f92-aaa8-ab763a4dcbd1">
+<db:select doc:name="Učitavanje Svih Modela" doc:id="a4fd8aee-c296-46d5-aa87-ee5d1280d8ef" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select m.modelID, m.nazivModela, b.brendID, b.nazivBrenda, t.tipProizvodaID, t.nazivTipaProizvoda from tblModel m inner join tblBrend b on (m.brendID = b.brendID) inner join tblTipProizvoda t on (m.tipProizvodaID = t.tipProizvodaID) ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="6388f99e-2056-4a4c-a0ad-a4823634f30a" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="105f934f-dbd2-48e6-a3ad-c93052652201">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="f5571902-1ccc-4366-830e-cee28423b756">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o modelima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="c3fea40e-dc7f-4bc0-93ef-753a68a72dc5">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { modelID: item.modelID, nazivModela: item.nazivModela, brend: { brendID: item.brendID, nazivBrenda: item.nazivBrenda }, tipProizvoda: { tipProizvodaID: item.tipProizvodaID, nazivTipaProizvoda: item.nazivTipaProizvoda } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="b90971c5-63b8-4cc5-aaf3-71aa8c4aa7f5" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="b02fced0-c3d1-4c91-a591-90052343fb0d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\model" doc:id="927d2b45-f4f8-4496-8e3d-c3c939b264df">
+<db:insert doc:name="Upis Modela" doc:id="84f3cd81-e84e-4994-a2a9-bcd32698aaf3" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblModel (nazivModela, brendID, tipProizvodaID) values (:nazivModela, :brendID, :tipProizvodaID) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivModela': message.payload.nazivModela, 'brendID': message.payload.brend.brendID, 'tipProizvodaID': message.payload.tipProizvoda.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="318ab7c9-e9de-4420-952b-bc03019e0dd9">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi model" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="fe86a652-cf9d-437d-a2b2-a83c6be5a9b5" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9ae18fb1-b695-4365-a70a-4c552362270d" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="007c7fde-245f-408c-9703-69c2ad820bc7">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\model\(modelID)" doc:id="ede0df32-006a-4a76-99f6-8380b29c579f">
+<db:select doc:name="Učitavanje Modela" doc:id="dce1773e-fa4a-4934-a883-1597afdad51f" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select m.modelID, m.nazivModela, b.brendID, b.nazivBrenda, t.tipProizvodaID, t.nazivTipaProizvoda from tblModel m inner join tblBrend b on (m.brendID = b.brendID) inner join tblTipProizvoda t on (m.tipProizvodaID = t.tipProizvodaID) where m.modelID = :modelID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'modelID': attributes.uriParams.modelID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Model Postoji" doc:id="739c5e63-773e-4cd4-ac08-3cdd519abf13" value="#[payload.modelID]"/>
+<ee:transform doc:name="Transform Message" doc:id="6cdc25e5-4687-4f35-9a9a-fe99636471e8">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { modelID: item.modelID, nazivModela: item.nazivModela, brend: { brendID: item.brendID, nazivBrenda: item.nazivBrenda }, tipProizvoda: { tipProizvodaID: item.tipProizvodaID, nazivTipaProizvoda: item.nazivTipaProizvoda } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="cabb36b7-a54d-4652-8ede-1190e4b0ca2f" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="dace97e7-ffc9-41ef-9893-c9f67875b57a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Model nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="95598fbf-6249-4571-8a30-ccab9b264274" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="496ce847-13c2-4ea9-95bd-f0d28bced8ba" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="a045dd2a-de4a-4d21-af43-8de3cbd2713f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="375381b9-2a46-4f9b-9ec8-511e8d4531e6" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="899c7f04-bcd3-417c-a487-1478c81fa701">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID modela" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="94ffe6dd-3929-4673-a9c1-aa52d424f793" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\model\(modelID)" doc:id="1e3ac5a1-5a57-407b-8069-1fb79d140c0a">
+<set-variable value="#[payload]" doc:name="Body" doc:id="43d2e283-4494-40ad-ac26-e92a8be9f934" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.modelID]" doc:name="ID" doc:id="5a849372-e56c-4158-8a3a-2ecdfd02170f" variableName="modelID"/>
+<db:select doc:name="Pronalaženje Modela" doc:id="e03ff3ad-54b9-4e7c-a7b9-0d03b5dc1a3c" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select modelID from tblModel where modelID = :modelID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'modelID': vars.modelID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Model Postoji" doc:id="0d50518e-9ed1-4148-a441-10046939fcd4" value="#[payload.modelID]"/>
+<db:update doc:name="Ažuriranje Modela" doc:id="880de680-f1ed-4406-bdea-2ba9a3719870" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblModel set nazivModela = :nazivModela, brendID = :brendID, tipProizvodaID = :tipProizvodaID where modelID = :idModela ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivModela': vars.telo.nazivModela, 'brendID': vars.telo.brend.brendID, 'tipProizvodaID': vars.telo.tipProizvoda.tipProizvodaID ,'idModela': vars.modelID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="807202c5-1a16-484a-9e2c-6e7f8339a7b4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci modela su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5fe48c7e-f6b1-4772-94ba-3e893858d9eb" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="7c400858-027b-4bc0-87e2-d34a4965b570">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Model nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="9801bed7-ade7-4917-958a-64acf880fcb7" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a5551204-ad6e-4574-ac6c-b2ebb0796392" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="dcc28e12-8f2c-4655-8316-ac76a96a56e9">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="6c524f04-f83d-47dd-8dcb-d947a68a8ceb" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="251aec2e-1da5-441d-90d2-6330358270f7">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID modela" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="648a0fb1-d9c3-4dfe-b28f-13b9d04b070f" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\model\(modelID)" doc:id="8cbbcd70-1964-44cc-80ff-8409f1766c68">
+<set-variable value="#[attributes.uriParams.modelID]" doc:name="ID" doc:id="46ef87ae-2987-414e-861d-7d1bafb3103f" variableName="modelID"/>
+<db:select doc:name="Pronalaženje Modela" doc:id="380d2186-dcdd-4761-b545-01badd9ed3a7" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select modelID from tblModel where modelID = :modelID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'modelID': vars.modelID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Model Postoji" doc:id="ea6a1250-84dc-4b70-b072-6044254a0f30" value="#[payload.modelID]"/>
+<db:delete doc:name="Brisanje Modela" doc:id="85afd3cd-ca9e-4fc7-b08d-fc14a091770f" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblModel where modelID = :modelID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'modelID': vars.modelID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="115f6166-13cd-4512-b2c4-d99b73ae7466">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Model je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="99387800-55cc-4dc1-90e0-37bdea2688b5" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="2269c920-29c5-43a7-828f-d7b8735b20f5">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Model nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="1d08ac77-d3a2-44bb-8f12-0b2a7840a578" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="85b3c6c2-c33d-422f-9f85-19ddbeb46969" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="698f7682-371f-4428-8fcd-11fdf48e8f5d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="3f469f5d-2b43-4e00-8d7e-e7bd5b1805ea" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="7a7becf5-2764-474b-9e6a-ad05067f1afb">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID modela" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="867cfe4c-c543-46e3-9be5-2de736bb644a" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\prodatProizvod" doc:id="5a2e3a75-227d-4459-9c12-a95886d5b8cc">
+<db:select doc:name="Učitavanje Svih Prodatih Proizvoda" doc:id="1913a69e-e964-43ef-bc98-5ca32f1ab24a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select pp.kolicina as 'Kolicina Prodatih Proizvoda', p.dobavljac, p.proizvodID, p.modelID, p.zaposlenoLiceID as 'Zaposleni Evidencije', p.kolicina as 'Kolicina Proizvoda', p.barkod, p.cena, r.vremeIzdavanja, r.zaposlenoLiceID as 'Zaposleni Racuna', r.kupacID, r.datumIzdavanja, r.racunID, pp.prodatProizvodID from tblProdatProizvod pp inner join tblProizvod p on (pp.proizvodID = p.proizvodID) inner join tblRacun r on (pp.racunID = r.racunID) ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="e959dffa-e8a4-4edb-9bb0-97da96113195" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="f3438a46-a39d-458e-a896-2aac1bdbbcad">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="f676c69c-cfd8-4a8a-9e0b-79ce32132d64">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o prodatim proizvodima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="387fb47d-a410-4c3a-9759-b23fe379f0e0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { prodatProizvodID: item.prodatProizvodID, kolicina: item."Kolicina Prodatih Proizvoda", proizvod: { proizvodID: item.proizvodID, modelID: item.modelID, zaposlenoLiceID: item."Zaposleni Evidencije", barkod: item.barkod, cena: item.cena, kolicina: item."Kolicina Proizvoda", dobavljac: item.dobavljac }, racun: { racunID: item.racunID, zaposlenoLiceID: item."Zaposleni Racuna", kupacID: item.kupacID, datumIzdavanja: item.datumIzdavanja, vremeIzdavanja: (item.vremeIzdavanja as Time {format: "HH:mm:ss"}) } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a4257d45-9430-43e3-aac2-83e1286dd4dc" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="49e4e543-b11b-44d3-86c9-b69cd76ecedd">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\prodatProizvod" doc:id="0370b03b-a6d4-40ba-a0d1-9fef27e24a38">
+<db:insert doc:name="Upis Prodatog Proizvoda" doc:id="5a981d33-57b2-4b50-8851-5f83f35064a9" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblProdatProizvod (kolicina, proizvodID, racunID) values (:kolicina, :proizvodID, :racunID) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kolicina': message.payload.kolicina, 'proizvodID': message.payload.proizvod.proizvodID, 'racunID': message.payload.racun.racunID }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="9d801fa3-573d-48c0-a00f-6b17a308018c">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi prodat proizvod" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="73a182b1-0e44-4753-9b3f-b5ffd3fd69cb" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9bab6192-a1df-41ee-89fc-aa7286ffc0eb" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="199aed33-71cc-455e-9842-76cccae11cb0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\prodatProizvod\(prodatProizvodID)" doc:id="f028a036-3881-44b4-9012-a79c1c383141">
+<db:select doc:name="Učitavanje Prodatog Proizvoda" doc:id="5c4b6a2d-4805-42cc-888b-0cdb6946f3b4" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select pp.kolicina as 'Kolicina Prodatih Proizvoda', p.dobavljac, p.proizvodID, p.modelID, p.zaposlenoLiceID as 'Zaposleni Evidencije', p.kolicina as 'Kolicina Proizvoda', p.barkod, p.cena, r.vremeIzdavanja, r.zaposlenoLiceID as 'Zaposleni Racuna', r.kupacID, r.datumIzdavanja, r.racunID, pp.prodatProizvodID from tblProdatProizvod pp inner join tblProizvod p on (pp.proizvodID = p.proizvodID) inner join tblRacun r on (pp.racunID = r.racunID) where pp.prodatProizvodID = :prodatProizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'prodatProizvodID': attributes.uriParams.prodatProizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Prodat proizvod postoji" doc:id="982f10c0-8597-43b7-bf6f-f4a0079e79f3" value="#[payload.prodatProizvodID]"/>
+<ee:transform doc:name="Transform Message" doc:id="a25bf310-f062-4993-acc1-3a9b24afb413">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { prodatProizvodID: item.prodatProizvodID, kolicina: item."Kolicina Prodatih Proizvoda", proizvod: { proizvodID: item.proizvodID, modelID: item.modelID, zaposlenoLiceID: item."Zaposleni Evidencije", barkod: item.barkod, cena: item.cena, kolicina: item."Kolicina Proizvoda", dobavljac: item.dobavljac }, racun: { racunID: item.racunID, zaposlenoLiceID: item."Zaposleni Racuna", kupacID: item.kupacID, datumIzdavanja: item.datumIzdavanja, vremeIzdavanja: (item.vremeIzdavanja as Time {format: "HH:mm:ss"}) } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a98f0ee5-f204-4bcd-9ce8-32fdc232cdfe" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="7934bb5b-bd28-4839-8405-652e0df9be80">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Prodat proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="7df3c993-e57d-4a18-b5dd-8a377fbe90e0" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7300efb8-9f8e-4fd5-a16c-b219f2819bab" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="d1695301-08cc-494c-ac9a-a262e2e7395a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="794d8052-f657-4c4c-869a-1ed9a80e9bda" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="bd0eea8e-8d18-499d-bd5d-64f6a174cf62">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID prodatog proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="b69433ae-e26f-4a73-bd2f-a652fb576494" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\prodatProizvod\(prodatProizvodID)" doc:id="b306ca5c-4104-4541-897a-194990380c99">
+<set-variable value="#[payload]" doc:name="Body" doc:id="0c55b171-4bb0-45d8-8301-f6b68b882e4e" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.prodatProizvodID]" doc:name="ID" doc:id="e124cae6-1be4-4196-824b-72e14213578f" variableName="prodatProizvodID"/>
+<db:select doc:name="Pronalaženje Prodatog Proizvoda" doc:id="98462bb2-23dc-4f46-a990-603c16ced55e" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select prodatProizvodID from tblProdatProizvod where prodatProizvodID = :prodatProizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'prodatProizvodID': vars.prodatProizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Prodat Proizvod Postoji" doc:id="4e92cbf6-f458-41c2-a272-3f8e0f24c4dd" value="#[payload.prodatProizvodID]"/>
+<db:update doc:name="Ažuriranje Prodatog Proizvoda" doc:id="ec84ddbd-a659-4c63-a018-aa65f52ec87a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblProdatProizvod set kolicina = :kolicina, proizvodID = :proizvodID, racunID = :racunID where prodatProizvodID = :idProdatogProizvoda ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kolicina': vars.telo.kolicina, 'proizvodID': vars.telo.proizvod.proizvodID, 'racunID': vars.telo.racun.racunID, 'idProdatogProizvoda': vars.prodatProizvodID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="56090d59-79b7-4e51-96a5-07919b1dfaf4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci prodatog proizvoda su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="02dec179-e150-4887-a4aa-92bad8676b61" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="a89513f5-2d46-45ba-b3bc-d67beb396bcb">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Prodat proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="0cc1257d-8af9-42e0-8ff6-af961f955a79" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="85041407-a5ad-4f2e-8b1b-ed75d2355e2c" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="a4517823-eb6b-4f7f-af83-4955c9902725">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5dc02468-8734-4853-8fcc-91f4310208c0" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="bbac7bdf-2815-4ec5-8bde-33399432cbd2">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID prodatog proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="c4078714-3422-4443-a86b-3645dcd67dad" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\prodatProizvod\(prodatProizvodID)" doc:id="01696509-84b1-43ae-b16f-b532f3f0e645">
+<set-variable value="#[attributes.uriParams.prodatProizvodID]" doc:name="ID" doc:id="f5dc5ac4-6e73-47b7-b8ab-8722f21230af" variableName="prodatProizvodID"/>
+<db:select doc:name="Pronalaženje Prodatog Proizvoda" doc:id="51bf64e6-7ded-4298-a649-f922b3440e4a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select prodatProizvodID from tblProdatProizvod where prodatProizvodID = :prodatProizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'prodatProizvodID': vars.prodatProizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Prodat Proizvod Postoji" doc:id="06bbb483-e82b-465c-b332-bb7d974a600f" value="#[payload.prodatProizvodID]"/>
+<db:delete doc:name="Brisanje Prodatog Proizvoda" doc:id="6b78ea74-ec0e-45be-a869-e5dd0c88b704" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblProdatProizvod where prodatProizvodID = :prodatProizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'prodatProizvodID': vars.prodatProizvodID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="9f1c1fd2-dcb3-46f2-a7b8-3da70a74c75e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Prodat proizvod je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7f9a7152-0674-46e8-afbd-29160446f30b" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="df3a608a-8dd3-4562-bd1f-96a1cc2e57d2">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Prodat proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="dff45d2a-e053-42ae-a7c7-6a01b9ea6061" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="2f5b5f9b-e911-430f-9e1f-7d162bd57862" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="bd0b3d80-a264-43e0-9d83-e82a7d8549dd">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="88a05987-a777-4504-a856-a122cd1b1392" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="575c1cc6-7c77-4643-ad46-7383eabc1d45">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID prodatog proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="edeeb321-b8bd-4458-a660-214ed3fa7e1e" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\proizvod" doc:id="b713a465-bb1b-47c0-add6-3d8e34f57b59">
+<db:select doc:name="Učitavanje Svih Proizvoda" doc:id="946c10ac-a745-4206-b911-f8b70166b7b0" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select p.proizvodID, p.barkod, p.cena, p.kolicina, p.dobavljac, m.modelID, m.nazivModela, m.brendID, m.tipProizvodaID, z.zaposlenoLiceID, z.jmbg, z.ime, z.prezime, z.pol, z.datumRodjenja, z.email, z.brojTelefona, z.grad, z.adresa, z.korisnickoIme, z.lozinka, z.supervizor from tblProizvod p inner join tblModel m on (p.modelID = m.modelID) left join tblZaposlenoLice z on (p.zaposlenoLiceID = z.zaposlenoLiceID) ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="1defa49c-a178-4242-bb6f-591314a8f83d" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="e348e070-8416-4af7-b04c-8cca57ae0684">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="5ab1b7bf-4252-47aa-a014-f6d91dd2811d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o proizvodima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="e3147211-66fa-4a57-98e5-57244a28a940">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { proizvodID: item.proizvodID, barkod: item.barkod, cena: item.cena, kolicina: item.kolicina, dobavljac: item.dobavljac, model: { modelID: item.modelID, nazivModela: item.nazivModela, brendID: item.brendID, tipProizvodaID: item.tipProizvodaID }, zaposlenoLice: { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item.ime, prezime: item.prezime, pol: item.pol, datumRodjenja: item.datumRodjenja, email: item.email, brojTelefona: item.brojTelefona, grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="d552e724-9683-48bb-8ebe-24ca91207a6e" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="3fa5dc7d-f72d-473b-b115-35061207311e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\proizvod" doc:id="9e3368a5-8c1d-4d67-bec1-7e3a83a6adfa">
+<set-variable value="#[message.payload]" doc:name="Body" doc:id="93f7dad2-959f-4e5d-a1c8-f7b853c84c1e" variableName="original"/>
+<db:insert doc:name="Upis Proizvoda" doc:id="1f6d537a-f7fd-4f98-9d84-cc2cee0bbcf4" config-ref="Database_Config" autoGenerateKeys="true">
+<db:sql>
+<![CDATA[ insert into tblProizvod (barkod, cena, kolicina, dobavljac, modelID, zaposlenoLiceID) values (:barkod, :cena, :kolicina, :dobavljac, :modelID, :zaposlenoLiceID) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'barkod': vars.original.barkod, 'cena': vars.original.cena, 'kolicina': vars.original.kolicina, 'dobavljac': vars.original.dobavljac, 'modelID': vars.original.model.modelID, 'zaposlenoLiceID': vars.original.zaposlenoLice.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:insert>
+<set-variable value="#[payload.generatedKeys.GENERATED_KEYS]" doc:name="ID Novog Proizvoda" doc:id="784b2ab1-8c20-4388-8c66-f79023da02dd" variableName="idProizvoda"/>
+<db:select doc:name="Učitavanje Proizvoda" doc:id="df087d0a-f2ac-4e5c-acb7-4e1130e879eb" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select p.proizvodID, p.barkod, p.cena, p.kolicina, p.dobavljac, m.modelID, m.nazivModela, m.brendID, m.tipProizvodaID, z.zaposlenoLiceID, z.jmbg, z.ime, z.prezime, z.pol, z.datumRodjenja, z.email, z.brojTelefona, z.grad, z.adresa, z.korisnickoIme, z.lozinka, z.supervizor from tblProizvod p inner join tblModel m on (p.modelID = m.modelID) left join tblZaposlenoLice z on (p.zaposlenoLiceID = z.zaposlenoLiceID) where p.proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'proizvodID': vars.idProizvoda }] ]]>
+</db:input-parameters>
+</db:select>
+<set-variable value="#[payload]" doc:name="Učitani Proizvod" doc:id="d0681024-09e3-4719-a3fb-843414d90ad9" variableName="ucitaniProizvod"/>
+<choice doc:name="Choice" doc:id="572f1157-b40f-4b82-b97c-1dff3fafafc8">
+<when expression="#[vars.ucitaniProizvod.dobavljac[0] == 'C' and payload.kolicina[0] > 100]">
+<db:update doc:name="Ažuriranje Proizvoda" doc:id="15bd515f-10ae-4b2c-a2a4-7047448154e5" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblProizvod set kolicina = :kolicina where proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'kolicina': payload.kolicina[0]*2, 'proizvodID': vars.idProizvoda }] ]]>
+</db:input-parameters>
+</db:update>
+<set-payload value="#[vars.ucitaniProizvod]" doc:name="Set Payload" doc:id="7319081c-8653-4507-ba32-8dc7f77fe4e9"/>
+<ee:transform doc:name="Transform Message" doc:id="81d5c6df-be16-42bc-a2c3-8ed7767bd70c">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { proizvodID: item.proizvodID, barkod: item.barkod, cena: item.cena, kolicina: item.kolicina*2, dobavljac: item.dobavljac, model: { modelID: item.modelID, nazivModela: item.nazivModela, brendID: item.brendID, tipProizvodaID: item.tipProizvodaID }, zaposlenoLice: { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item.ime, prezime: item.prezime, pol: item.pol, datumRodjenja: item.datumRodjenja, email: item.email, brojTelefona: item.brojTelefona, grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<file:write doc:name="Write" doc:id="de43fdab-e01c-4a8e-80f0-1ce9e3e32ffb" config-ref="File_Config" path="#['chineseERP/chineseERP' ++ (now() as String {format:'yyyy-MM-dd-HH-mm-ss'}) ++ '.json']"/>
+<set-payload value="#[vars.ucitaniProizvod]" doc:name="Set Payload" doc:id="75fa81b6-a0e1-4b92-bc8f-519c38d69715"/>
+<ee:transform doc:name="Transform Message" doc:id="146691db-aa74-4dac-8fe4-be4b6052e1b9">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/xml --- { product: { proizvodID: payload.proizvodID, barkod: payload.barkod, cena: payload.cena, kolicina: payload.kolicina, dobavljac: payload.dobavljac, model: { modelID: payload.modelID, nazivModela: payload.nazivModela, brendID: payload.brendID, tipProizvodaID: payload.tipProizvodaID }, zaposlenoLice: { zaposlenoLiceID: payload.zaposlenoLiceID, jmbg: payload.jmbg, ime: payload.ime, prezime: payload.prezime, pol: payload.pol, datumRodjenja: payload.datumRodjenja, email: payload.email, brojTelefona: payload.brojTelefona, grad: payload.grad, adresa: payload.adresa, korisnickoIme: payload.korisnickoIme, lozinka: payload.lozinka, supervizor: payload.supervizor } } } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<file:write doc:name="Write" doc:id="e7b3c898-397c-4314-b553-90f94a050cfb" config-ref="File_Config" path="#['internalERP/internalERP' ++ (now() as String {format:'yyyy-MM-dd-HH-mm-ss'}) ++ '.xml']"/>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="243ced51-8905-4af5-b779-6901c890ae7d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/xml --- { product: { proizvodID: payload.proizvodID, barkod: payload.barkod, cena: payload.cena, kolicina: payload.kolicina, dobavljac: payload.dobavljac, model: { modelID: payload.modelID, nazivModela: payload.nazivModela, brendID: payload.brendID, tipProizvodaID: payload.tipProizvodaID }, zaposlenoLice: { zaposlenoLiceID: payload.zaposlenoLiceID, jmbg: payload.jmbg, ime: payload.ime, prezime: payload.prezime, pol: payload.pol, datumRodjenja: payload.datumRodjenja, email: payload.email, brojTelefona: payload.brojTelefona, grad: payload.grad, adresa: payload.adresa, korisnickoIme: payload.korisnickoIme, lozinka: payload.lozinka, supervizor: payload.supervizor } } } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<file:write doc:name="Write" doc:id="ceda8e7e-48b1-4994-ae66-6339d0be3520" config-ref="File_Config" path="#['internalERP/internalERP' ++ (now() as String {format:'yyyy-MM-dd-HH-mm-ss'}) ++ '.xml']"/>
+</otherwise>
+</choice>
+<ee:transform doc:name="Transform Message" doc:id="8f98ea79-ae75-4551-bb9b-f0ceb5bc8c26">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi proizvod" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="20856ee0-f17e-4eeb-81f2-73836228b018" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a8d800c4-5ab4-4094-b5ae-0e24d3ab7b82" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="38ce7804-0567-49b7-8bdf-013f049e1464">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\proizvod\(proizvodID)" doc:id="e644adad-97e8-42b5-8d94-525e4f983806">
+<db:select doc:name="Učitavanje Proizvoda" doc:id="2affb0c8-7ab7-41a5-be18-057a7b5a762a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select p.proizvodID, p.barkod, p.cena, p.kolicina, p.dobavljac, m.modelID, m.nazivModela, m.brendID, m.tipProizvodaID, z.zaposlenoLiceID, z.jmbg, z.ime, z.prezime, z.pol, z.datumRodjenja, z.email, z.brojTelefona, z.grad, z.adresa, z.korisnickoIme, z.lozinka, z.supervizor from tblProizvod p inner join tblModel m on (p.modelID = m.modelID) left join tblZaposlenoLice z on (p.zaposlenoLiceID = z.zaposlenoLiceID) where p.proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'proizvodID': attributes.uriParams.proizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Proizvod Postoji" doc:id="8efa4322-6604-4d02-bb66-572e058bc8b6" value="#[payload.proizvodID]"/>
+<ee:transform doc:name="Transform Message" doc:id="f1c019ba-f2dd-49d0-a437-c71d3a480225">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { proizvodID: item.proizvodID, barkod: item.barkod, cena: item.cena, kolicina: item.kolicina, dobavljac: item.dobavljac, model: { modelID: item.modelID, nazivModela: item.nazivModela, brendID: item.brendID, tipProizvodaID: item.tipProizvodaID }, zaposlenoLice: { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item.ime, prezime: item.prezime, pol: item.pol, datumRodjenja: item.datumRodjenja, email: item.email, brojTelefona: item.brojTelefona, grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="d6cfc787-291c-4fe1-9a25-1430d0a956c8" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="903f42ae-3f16-4b23-a549-3695b71dcfbf">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="f9c50557-68d8-4f95-9fea-0b02cedd4b5c" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="23ed3b51-f560-4647-82c1-38eb68cf2ed9" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="26b3e641-4de2-43af-96f5-6774b87c6e8b">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f7ba5ff0-3c8b-4d50-8d3a-f5f8843a68f7" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="0ebeb9f6-0f16-41fa-ae4a-40c0203bac50">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="f75081eb-d829-464f-ad39-b8afd423f070" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\proizvod\(proizvodID)" doc:id="6cb3fec2-29ef-465c-9de4-ee8341f4fd71">
+<set-variable value="#[payload]" doc:name="Body" doc:id="9d874430-5811-40e0-847b-3fd59678791f" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.proizvodID]" doc:name="ID" doc:id="59702494-e5f4-4512-8b30-748e1852513c" variableName="proizvodID"/>
+<db:select doc:name="Pronalaženje Proizvoda" doc:id="312ffe10-8022-4abf-9684-058721f9914c" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select proizvodID from tblProizvod where proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'proizvodID': vars.proizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Proizvod Postoji" doc:id="ef247688-d97b-4831-9f63-e5958e6beb81" value="#[payload.proizvodID]"/>
+<db:update doc:name="Ažuriranje Proizvoda" doc:id="b513810b-6a88-4368-995b-686353054530" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblProizvod set barkod = :barkod, cena = :cena, kolicina = :kolicina, dobavljac = :dobavljac, modelID = :modelID, zaposlenoLiceID = :zaposlenoLiceID where proizvodID = :idProizvoda ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'barkod': vars.telo.barkod, 'cena': vars.telo.cena, 'kolicina': vars.telo.kolicina, 'dobavljac': vars.telo.dobavljac, 'modelID': vars.telo.model.modelID, 'zaposlenoLiceID': vars.telo.zaposlenoLice.zaposlenoLiceID, 'idProizvoda': vars.proizvodID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="cb3fd931-709f-4b9b-8520-7c3fac420d17">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci proizvoda su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="51a9b70c-f22b-4595-b6aa-f34c33dad7f3" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="fdd7d1d6-a74d-4788-aa92-581b73e95c80">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="c80858e3-e322-4ce2-af01-2fb9a37e2209" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="01d15a39-3f09-4e8b-9785-02f18e4772d5" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="314acd4f-fa82-415e-8607-ad1b96f0bb05">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a787374e-d638-438b-bab6-bf9f14f858cd" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="dac6be97-bfab-48b5-ba99-893b8b77f189">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="3e68ec5f-3f83-4aa3-825b-3c6aa8089cec" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\proizvod\(proizvodID)" doc:id="bbad215d-12fb-4d63-b6f3-e447c43dc39d">
+<set-variable value="#[attributes.uriParams.proizvodID]" doc:name="ID" doc:id="e4d5f392-9c5e-4da5-bc9c-0c3894170a8c" variableName="proizvodID"/>
+<db:select doc:name="Pronalaženje Proizvoda" doc:id="fad4ea73-2aef-4f65-bdee-707e95031ba7" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select proizvodID from tblProizvod where proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'proizvodID': vars.proizvodID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Proizvod Postoji" doc:id="7cdba156-a1de-4b58-be85-9895d818f2b9" value="#[payload.proizvodID]"/>
+<db:delete doc:name="Brisanje Proizvoda" doc:id="96892f1f-3223-4eb3-8f9a-d99c3024fb6c" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblProizvod where proizvodID = :proizvodID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'proizvodID': vars.proizvodID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="1b1b1fc8-ffc9-4cee-a068-09faf791411b">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Proizvod je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e4e2f072-d3cb-4a57-9c4e-6032abee87ea" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="e9a287d2-16a1-49da-b75b-23f227cffb54">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Proizvod nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="bc076416-e8bd-4ad7-9b97-e76f8eced947" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="81e6526b-0b8f-4e8b-9a8c-3456a57ff895" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="03ea5657-48ee-4b0e-95c9-024fe441fa2a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4bb65c77-8aa7-4f63-81a9-f624da91ea3d" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="3a043555-0c24-4273-8c17-56197c40afc8">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="afe9d285-927c-41f0-b7d6-9ba4cfa221d9" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\racun" doc:id="dd1c9837-d074-4a08-ab95-7b653fdae165">
+<db:select doc:name="Učitavanje Svih Računa" doc:id="37c6babf-6463-4558-9e63-dd07cfa54fe2" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select r.racunID, r.datumIzdavanja, r.vremeIzdavanja, z.zaposlenoLiceID, z.jmbg, z.ime as 'Ime Zaposlenog', z.prezime as 'Prezime Zaposlenog', z.pol, z.datumRodjenja, z.email as 'Email Zaposlenog', z.brojTelefona as 'Broj Telefona Zaposlenog', z.grad, z.adresa, z.korisnickoIme, z.lozinka, z.supervizor, k.kupacID, k.ime as 'Ime Kupca', k.prezime as 'Prezime Kupca', k.email as 'Email Kupca', k.brojTelefona as 'Broj Telefona Kupca' from tblRacun r left join tblZaposlenoLice z on (r.zaposlenoLiceID = z.zaposlenoLiceID) left join tblKupac k on (r.kupacID = k.kupacID) ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="17b65f25-40c6-465b-a76d-ae5fc128cb6a" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="5fe69528-40d3-4fa2-9eb6-2238a129675a">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="0c1bb22e-fdb2-4590-80cf-4d53c66cc423">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o računima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="ece889d3-6ad3-4f61-a07f-248412688df8">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { racunID: item.racunID, datumIzdavanja: item.datumIzdavanja, vremeIzdavanja: (item.vremeIzdavanja as Time {format: "HH:mm:ss"}), kupac: { kupacID: item.kupacID, ime: item."Ime Kupca", prezime: item."Prezime Kupca", email: item."Email Kupca", brojTelefona: item."Broj Telefona Kupca" }, zaposlenoLice: { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item."Ime Zaposlenog", prezime: item."Prezime Zaposlenog", pol: item.pol, datumRodjenja: item.datumRodjenja, email: item."Email Zaposlenog", brojTelefona: item."Broj Telefona Zaposlenog", grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="0514a01b-bd12-4f02-9050-14f2d653f89e" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="b87c8d4a-af4f-4bd8-9769-9d3a6016af70">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\racun" doc:id="efde10d7-b8a5-4f70-8e07-ed94d484ec5b">
+<db:insert doc:name="Upis Računa" doc:id="1f742803-4345-435a-abdd-51e2a861658a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblRacun (datumIzdavanja, vremeIzdavanja, zaposlenoLiceID, kupacID) values (:datumIzdavanja, :vremeIzdavanja, :zaposlenoLiceID, :kupacID) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'datumIzdavanja': message.payload.datumIzdavanja, 'vremeIzdavanja': message.payload.vremeIzdavanja, 'zaposlenoLiceID': message.payload.zaposlenoLice.zaposlenoLiceID, 'kupacID': message.payload.kupac.kupacID }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="e576b81a-96ec-47f0-9c3d-1ee2fbfe88a9">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi račun" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="f4fa5a09-4168-4b60-b22b-bceedc9caf13" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="93e1ad49-fb6a-47d5-8db6-d7212ef19baa" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="89204ac3-63ca-48bb-9c08-84ef4377bb6b">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\racun\(racunID)" doc:id="2fbada68-f019-4d1d-a5c4-c030a65cd9d9">
+<db:select doc:name="Učitavanje Računa" doc:id="79297580-1348-4b3b-88c3-44f617860757" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select r.racunID, r.datumIzdavanja, r.vremeIzdavanja, z.zaposlenoLiceID, z.jmbg, z.ime as 'Ime Zaposlenog', z.prezime as 'Prezime Zaposlenog', z.pol, z.datumRodjenja, z.email as 'Email Zaposlenog', z.brojTelefona as 'Broj Telefona Zaposlenog', z.grad, z.adresa, z.korisnickoIme, z.lozinka, z.supervizor, k.kupacID, k.ime as 'Ime Kupca', k.prezime as 'Prezime Kupca', k.email as 'Email Kupca', k.brojTelefona as 'Broj Telefona Kupca' from tblRacun r left join tblZaposlenoLice z on (r.zaposlenoLiceID = z.zaposlenoLiceID) left join tblKupac k on (r.kupacID = k.kupacID) where r.racunID = :racunID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'racunID': attributes.uriParams.racunID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Račun Postoji" doc:id="849fb67d-d866-4d3f-b065-9d0fd53fac4b" value="#[payload.racunID]"/>
+<ee:transform doc:name="Transform Message" doc:id="ae788bd9-d93f-4418-ae37-44c0030bddba">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { racunID: item.racunID, datumIzdavanja: item.datumIzdavanja, vremeIzdavanja: (item.vremeIzdavanja as Time {format: "HH:mm:ss"}), kupac: { kupacID: item.kupacID, ime: item."Ime Kupca", prezime: item."Prezime Kupca", email: item."Email Kupca", brojTelefona: item."Broj Telefona Kupca" }, zaposlenoLice: { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item."Ime Zaposlenog", prezime: item."Prezime Zaposlenog", pol: item.pol, datumRodjenja: item.datumRodjenja, email: item."Email Zaposlenog", brojTelefona: item."Broj Telefona Zaposlenog", grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7dcb66fa-14cb-4dd7-a15d-422e7ddff2d9" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="65fecdea-e59f-4ead-b532-ab2e73ef58c5">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Račun nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="9bd76916-0e56-4a2a-8dbf-75894f6441fa" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="486f7d69-31d0-4f99-b40b-ac9fb6ed5b6a" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="e7dfe9fb-661a-4061-865c-e3194a45b58f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="ff5fe295-d2f9-40cf-bba6-c05055155ce6" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="d1d2acc1-fcd8-4ee6-adcd-8da792cefbab">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID računa" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="c5c1ba61-cc7d-41fb-88cd-752eb08bbe09" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\racun\(racunID)" doc:id="908c7d52-92ac-440f-aab3-d65bf9b17694">
+<set-variable value="#[payload]" doc:name="Body" doc:id="99eb83f1-1863-40ad-b65d-9626c2d4115d" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.racunID]" doc:name="ID" doc:id="c4dffbd7-bcdd-44b7-a53b-5e1664f70b37" variableName="racunID"/>
+<db:select doc:name="Pronalaženje Računa" doc:id="87219754-518f-4fad-917b-8786dd74515e" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select racunID from tblRacun where racunID = :racunID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'racunID': vars.racunID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Račun Postoji" doc:id="fedc098f-1194-492b-8a83-b5b9d5712f38" value="#[payload.racunID]"/>
+<db:update doc:name="Ažuriranje Računa" doc:id="3040717f-c161-4c0b-8c52-d38d4f5b0298" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblRacun set datumIzdavanja = :datumIzdavanja, vremeIzdavanja = :vremeIzdavanja, zaposlenoLiceID = :zaposlenoLiceID, kupacID = :kupacID where racunID = :idRacuna ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'datumIzdavanja': vars.telo.datumIzdavanja, 'vremeIzdavanja': vars.telo.vremeIzdavanja, 'zaposlenoLiceID': vars.telo.zaposlenoLice.zaposlenoLiceID, 'kupacID': vars.telo.kupac.kupacID, 'idRacuna': vars.racunID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="32f8b195-d118-429e-b69d-807264e74da8">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci računa su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9b8f7c92-dc33-46c0-9b33-5361efd58211" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="0ce80b9a-cceb-417d-9d5e-0457d4f5e2c5">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Račun nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="75b9fbca-ea59-4ce4-bb57-dc7ee705e5cb" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="27ad156b-23f5-441f-97f6-5c6ef57a4d13" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="c6b76217-3d92-4312-8288-2b33430eebbc">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="3e1206d4-7762-427f-a63a-87ebddb2fc40" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="6338279a-08ef-49ea-869a-05cc21992e1d">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID računa" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="934c2ea3-4a8c-4970-9a6e-5cf163dbf284" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\racun\(racunID)" doc:id="82ec20eb-c7b7-4cd6-99ba-1380b70eb8ed">
+<set-variable value="#[attributes.uriParams.racunID]" doc:name="ID" doc:id="9caeb93c-6afc-4fd1-b916-de193cf78050" variableName="racunID"/>
+<db:select doc:name="Pronalaženje Računa" doc:id="93ad4041-0586-40f0-8546-1321c128986a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select racunID from tblRacun where racunID = :racunID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'racunID': vars.racunID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Račun Postoji" doc:id="702f12e5-3b49-4f64-9d6b-03172038002b" value="#[payload.racunID]"/>
+<db:delete doc:name="Brisanje Računa" doc:id="d2885f97-2e33-4a16-a145-7b2ef964f10e" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblRacun where racunID = :racunID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'racunID': vars.racunID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="b570a520-5a3a-406d-892f-8e78eebaf330">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Račun je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a538672d-a31c-4ba6-ab01-603c1c521ddb" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="9a756803-b7d1-44af-89c3-a3c820b94d19">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Račun nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="66d8eedc-6aba-4489-b892-4b5cadf512e1" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5724c2d1-42d2-48bd-a160-b65299af12af" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="125cf69a-4116-453b-ad7a-f2b7cdd73733">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="2409317b-f34f-48c0-89d5-58b702b46521" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="e50e1bde-2aea-413d-8265-d9875add355f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID računa" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="f707f028-eb1a-4f82-8b54-2182a4913bb9" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\reklamacija" doc:id="7de7bc1f-2fa4-4789-9b9f-bcedcc6cd58a">
+<db:select doc:name="Učitavanje Svih Reklamacija" doc:id="13dcae8d-fd59-4e81-8d08-83982579688b" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select re.reklamacijaID, re.datumReklamacije as 'Datum Reklamacije', re.vremeReklamacije as 'Vreme Reklamacije', ra.racunID, ra.datumIzdavanja as 'Datum Racuna', ra.vremeIzdavanja as 'Vreme Racuna', ra.zaposlenoLiceID, ra.kupacID from tblReklamacija re inner join tblRacun ra on (re.racunID = ra.racunID) ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="7ec56945-3835-4386-81f8-eba66c4acef1" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="ac25bf94-fbb7-41cf-8de1-70ce242554a3">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="e5cbc38c-cd96-44db-8f48-50e2fb2d789a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o reklamacijama" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="cfeaa50c-1d5d-4aaf-97cf-eec89db39a22">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { reklamacijaID: item.reklamacijaID, datumReklamacije: item."Datum Reklamacije", vremeReklamacije: (item."Vreme Reklamacije" as Time {format: "HH:mm:ss"}), racun: { racunID: item.racunID, datumIzdavanja: item."Datum Racuna", vremeIzdavanja: (item."Vreme Racuna" as Time {format: "HH:mm:ss"}), zaposlenoLiceID: item.zaposlenoLiceID, kupacID: item.kupacID } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5d9d2e4d-50f4-4cdf-9521-5394d38da44b" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="6f258e60-c33e-491e-bbe5-492522b82e9a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\reklamacija" doc:id="c2f00dfe-b400-4af3-9ef8-f7ea925e6cbd">
+<db:insert doc:name="Upis Reklamacije" doc:id="72e5730b-ff5d-43bd-a082-fbf044a3bb05" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblReklamacija (datumReklamacije, vremeReklamacije, racunID) values (:datumReklamacije, :vremeReklamacije, :racunID) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'datumReklamacije': message.payload.datumReklamacije, 'vremeReklamacije': message.payload.vremeReklamacije, 'racunID': message.payload.racun.racunID }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="b4bd054f-7040-4768-b94e-7c6c04843354">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreirana nova reklamacija" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="05ea9dc0-b6aa-4b0f-9f69-a0cf4918319a" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5942ef60-53c1-4476-88a3-531913dabbbf" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="1eb77c31-d7a5-4570-a7cc-6348f4c1feda">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\reklamacija\(reklamacijaID)" doc:id="edbf7aa4-ebab-4fe9-9476-aade5c6894fa">
+<db:select doc:name="Učitavanje Reklamacije" doc:id="7ccdcaf3-05e6-413b-a39a-448e34e8a01f" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select re.reklamacijaID, re.datumReklamacije as 'Datum Reklamacije', re.vremeReklamacije as 'Vreme Reklamacije', ra.racunID, ra.datumIzdavanja as 'Datum Racuna', ra.vremeIzdavanja as 'Vreme Racuna', ra.zaposlenoLiceID, ra.kupacID from tblReklamacija re inner join tblRacun ra on (re.racunID = ra.racunID) where re.reklamacijaID = :reklamacijaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'reklamacijaID': attributes.uriParams.reklamacijaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Reklamacija Postoji" doc:id="fdabc195-26c4-4dd5-9a78-f496f99b9527" value="#[payload.reklamacijaID]"/>
+<ee:transform doc:name="Transform Message" doc:id="f719407d-0b5a-4efb-80fd-3626361de474">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { reklamacijaID: item.reklamacijaID, datumReklamacije: item."Datum Reklamacije", vremeReklamacije: (item."Vreme Reklamacije" as Time {format: "HH:mm:ss"}), racun: { racunID: item.racunID, datumIzdavanja: item."Datum Racuna", vremeIzdavanja: (item."Vreme Racuna" as Time {format: "HH:mm:ss"}), zaposlenoLiceID: item.zaposlenoLiceID, kupacID: item.kupacID } }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f46eae5f-fafd-4552-99ca-465ad09acbb3" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="55c015a3-9548-4cf3-9423-b10780b109e2">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Reklamacija nije pronađena" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="256bc345-bb8f-46dc-abd5-140e86065e28" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e3232aff-cca3-4d9a-a317-a0c482c7196b" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="7217b426-1e6e-432e-9e0d-b46c5953ce7a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="46f158c5-2a25-4fdc-9505-6cbf334ac019" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="ca3b1532-7909-474b-b276-5b3a7f2293b0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID reklamacije" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="95b5deda-af10-44cd-81bb-5a6da7e37a8d" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\reklamacija\(reklamacijaID)" doc:id="cb4f3cd3-14c7-4bdb-ac30-14b0890ca663">
+<set-variable value="#[payload]" doc:name="Body" doc:id="8d30b776-d12e-411e-8c96-e86e540ad223" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.reklamacijaID]" doc:name="ID" doc:id="7b2e059c-2af4-42e5-b264-44e17af11e0d" variableName="reklamacijaID"/>
+<db:select doc:name="Pronalaženje Reklamacije" doc:id="4f66a73b-f359-465d-b9bb-5ab0ea7bb81a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select reklamacijaID from tblReklamacija where reklamacijaID = :reklamacijaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'reklamacijaID': vars.reklamacijaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Reklamacija Postoji" doc:id="235bf310-f097-4efe-a0fe-43255b106437" value="#[payload.reklamacijaID]"/>
+<db:update doc:name="Ažuriranje Reklamacije" doc:id="2857b84c-4dbc-4569-bb8f-68c9453b707d" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblReklamacija set datumReklamacije = :datumReklamacije, vremeReklamacije = :vremeReklamacije, racunID = :racunID where reklamacijaID = :idReklamacije ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'datumReklamacije': vars.telo.datumReklamacije, 'vremeReklamacije': vars.telo.vremeReklamacije, 'racunID': vars.telo.racun.racunID, 'idReklamacije': vars.reklamacijaID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="d5e08e39-fa3b-4e8d-9d94-101387a0ae8e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci reklamacije su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4a8a8b4c-b6ef-42d3-82c8-31852cb793ec" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="620cb51b-2e5a-4576-8204-fcf5ac920105">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Reklamacija nije pronađena" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="149394cd-1add-41c5-a034-10c921007c2a" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="1ed85359-7417-40d6-b77a-9759c186e4fc" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="b6034d02-0cd5-42ba-ba1a-accde16b8e97">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e8301193-6349-4656-9a56-8b897612177f" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="5be7e0b7-2230-4263-8fe5-ba17c977f2fe">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID reklamacije" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="b438aa6a-226a-48b5-9377-2c83187b7b30" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\reklamacija\(reklamacijaID)" doc:id="e6148e3f-bbe7-4674-b7d1-d96bef1fa1ea">
+<set-variable value="#[attributes.uriParams.reklamacijaID]" doc:name="ID" doc:id="b15d8ac6-c5f1-4558-b671-85b76d776e85" variableName="reklamacijaID"/>
+<db:select doc:name="Pronalaženje Reklamacije" doc:id="0e0c4821-e0f8-4768-b883-3b62c118d96c" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select reklamacijaID from tblReklamacija where reklamacijaID = :reklamacijaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'reklamacijaID': vars.reklamacijaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Reklamacija Postoji" doc:id="6fcc7755-73c9-4e3c-a8bc-6b82d44f936c" value="#[payload.reklamacijaID]"/>
+<db:delete doc:name="Brisanje Reklamacije" doc:id="d02a7d0b-7cf8-49f5-abe5-1a9baa5af150" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblReklamacija where reklamacijaID = :reklamacijaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'reklamacijaID': vars.reklamacijaID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="b522aff3-8cd5-49a6-b028-295b5a24e10e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Reklamacija je uspešno obrisana" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="50591ac0-8a8b-4286-8b1b-2a0f1013dcae" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="a7a9f8ac-c4cb-4da1-8d8d-6b284d71f0c9">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Reklamacija nije pronađena" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="67b49ec3-e8ca-472e-8920-3204daa4b97d" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9001b22e-7d3b-416f-9d99-161214f50768" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="e890997e-61af-4f18-abed-6453b208fe5f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="aaf07bbf-7483-4159-9ae2-9bd838cbad9d" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="7bee02fe-b14b-4aea-b71e-adb02abf8029">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID reklamacije" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="36057716-3f0a-4097-9144-9ec7da9ea061" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\tipProizvoda" doc:id="a007eac2-dc9b-43bb-96c9-5128a5b4a1a0">
+<db:select doc:name="Učitavanje Svih Tipova Proizvoda" doc:id="7e6f42a5-15cb-433e-ab74-a6ace13cf712" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblTipProizvoda ]]>
+</db:sql>
+</db:select>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="8137b562-76ad-46eb-b6f4-5d07d80310ed" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="f2e990ed-ccfc-44d2-8517-caed67662bfd">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="8cc28d9b-eb79-4e3b-b4a3-edc150de0fd1">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o tipovima proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="8fa0d652-f10d-4368-ba41-9bafb9af9981">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { tipProizvodaID: item.tipProizvodaID, nazivTipaProizvoda: item.nazivTipaProizvoda }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="b3f2d674-8529-4a22-ba18-f9ad7afefd3b" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="88f41722-090b-4fd9-b0e1-e5b6986f8456">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\tipProizvoda" doc:id="141ebdbf-286f-4b29-93ff-1a4cb31602d4">
+<db:insert doc:name="Upis Tipa Proizvoda" doc:id="f8dd8ef6-65f6-4089-857a-8349401af4cf" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblTipProizvoda (nazivTipaProizvoda) values (:nazivTipaProizvoda) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivTipaProizvoda': message.payload.nazivTipaProizvoda }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="3cf955d7-ebdc-4364-81c2-3eb66eca91d1">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi tip proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="c6171723-ca0d-4fad-9310-b347c4bdaf22" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f8f99423-15e6-4b16-9456-db24c4d0fbef" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="111540fe-0a79-435c-a342-3e37bc4bef63">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\tipProizvoda\(tipProizvodaID)" doc:id="0062b453-3682-4138-9c33-7e6dc8eaba41">
+<db:select doc:name="Učitavanje Tipa Proizvoda" doc:id="7fbf3d94-87c4-45f5-850c-8f31cad8de10" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblTipProizvoda where tipProizvodaID = :tipProizvodaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'tipProizvodaID': attributes.uriParams.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Tip Proizvoda Postoji" doc:id="c77af06c-b2bd-4809-8ae7-9cd266018f49" value="#[payload.tipProizvodaID]"/>
+<ee:transform doc:name="Transform Message" doc:id="55276b3e-198c-4254-9950-d249993ec955">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { tipProizvodaID: item.tipProizvodaID, nazivTipaProizvoda: item.nazivTipaProizvoda }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="d4ce0ed0-e6cf-47ec-a026-4a459472d6ee" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="0727b36c-d9a7-4af0-876f-0330650e87da">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Tip proizvoda nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="da992d82-c5b4-49cb-90db-a551cf3d7ca1" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="dbdcc302-af71-40f9-a198-6606f45c3923" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="88ff2a82-e57a-4519-a30d-5cc45f5cdd7e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="cc53d061-6732-4d17-aa09-39459118ab2e" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="5733970b-fe1a-497f-908c-c94b018cbe49">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID tipa proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="d17d7534-f2f3-46e4-8c0f-890c35bd5675" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="put:\tipProizvoda\(tipProizvodaID)" doc:id="8961ec29-1bd6-4984-bff0-a9d35141b3fe">
+<set-variable value="#[payload]" doc:name="Body" doc:id="b1d7c99a-1ca3-4784-bbf3-d1fc95c6dc67" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.tipProizvodaID]" doc:name="ID" doc:id="19bf3e26-69ae-4102-a1c0-298ab5594666" variableName="tipProizvodaID"/>
+<db:select doc:name="Pronalaženje Tipa Proizvoda" doc:id="f3351d1d-aa93-4ab6-ad7d-d1fc33eb3b33" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select tipProizvodaID from tblTipProizvoda where tipProizvodaID = :tipProizvodaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'tipProizvodaID': vars.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Tip Proizvoda Postoji" doc:id="52baefbc-6f28-4773-bdc1-961d47b083ab" value="#[payload.tipProizvodaID]"/>
+<db:update doc:name="Ažuriranje Tipa Proizvoda" doc:id="ef11ecc3-0817-4954-8e9d-da2d1df45499" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblTipProizvoda set nazivTipaProizvoda = :nazivTipaProizvoda where tipProizvodaID = :idTipaProizvoda ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'nazivTipaProizvoda': vars.telo.nazivTipaProizvoda, 'idTipaProizvoda': vars.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="a247ee84-d280-458e-b4ea-49dfbda77827">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci tipa proizvoda su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="eaa24610-a413-4784-b119-664aaa0be157" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="9297e428-d351-4ab2-9b8c-a022103400ca">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Tip proizvoda nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="ff870d0f-7d81-4624-9c49-65cfa0956224" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="b635ce92-ffad-4290-8712-bc7460d20d69" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="343e2184-333d-4e7d-9986-9bd75e826cbb">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="39409014-5131-425b-9200-416aa9ba865f" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="851bf56b-5b7f-4735-b95b-2033a59c40a0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID tipa proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="7365d096-277c-4e61-b44f-2fe4fefd922b" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\tipProizvoda\(tipProizvodaID)" doc:id="4d6711fa-7da3-461c-a596-6656d5be6498">
+<set-variable value="#[attributes.uriParams.tipProizvodaID]" doc:name="ID" doc:id="c7c30a12-3bcd-4bf6-8c75-cb4a95a7057f" variableName="tipProizvodaID"/>
+<db:select doc:name="Pronalaženje Tipa Proizvoda" doc:id="4b0137f8-3733-42fb-90f3-eb9dd6b785fe" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select tipProizvodaID from tblTipProizvoda where tipProizvodaID = :tipProizvodaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'tipProizvodaID': vars.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Tip Proizvoda Postoji" doc:id="564ec6e5-b340-468b-a9ba-81615b08b2c4" value="#[payload.tipProizvodaID]"/>
+<db:delete doc:name="Brisanje Tipa Proizvoda" doc:id="2cff1785-dfe2-4d03-92d4-425b9289d04e" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblTipProizvoda where tipProizvodaID = :tipProizvodaID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'tipProizvodaID': vars.tipProizvodaID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="f028f17c-82ea-48ab-be42-dff6681bb62a">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Tip Proizvoda je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="61eab48d-cc2b-4d17-9a62-38fd3262c6b3" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="240bd8b8-6ebd-4036-a15c-f182397f74bf">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Tip proizvoda nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="93e80de1-30d6-4341-b2df-7bcd8432c074" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="182bb76b-c4e7-4a00-bace-d14cf568aec7" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="dd73627b-fd67-49a8-92f4-4ad10805513e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="374b4b7b-9336-4bab-b4a9-88b7db2dcbba" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="8e4d2751-a3c5-405c-83b5-40228267c256">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID tipa proizvoda" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="f26bca27-02fd-494c-88e6-1af8db59480c" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\zaposlenoLice" doc:id="e558a2cd-52ae-4fe8-81d8-dfd5c6818c32">
+<set-variable value="#[message.attributes.headers.supervizor]" doc:name="Header" doc:id="dba58747-8b8a-4bf9-aae9-a8465ce62cee" variableName="header"/>
+<validation:is-true doc:name="Ispravnost Header-a" doc:id="8c526537-ba87-44d3-b08b-de01feda57da" expression="#[["true", "false", null] contains vars.header]"/>
+<choice doc:name="Choice" doc:id="15b926be-951a-4d36-bcc9-9c111b9e41d0">
+<when expression="#[vars.header == 'true' or vars.header == 'True']">
+<db:select doc:name="Učitavanje Svih Zaposlenih Lica" doc:id="682f659f-8d07-4852-9595-40d046d6ac4a" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblZaposlenoLice where supervizor = 1 ]]>
+</db:sql>
+</db:select>
+</when>
+<when expression="#[vars.header == 'false' or vars.header == 'False']">
+<db:select doc:name="Učitavanje Svih Zaposlenih Lica" doc:id="9fa892c8-341e-4006-817c-056496f93bb1" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblZaposlenoLice where supervizor = 0 ]]>
+</db:sql>
+</db:select>
+</when>
+<otherwise>
+<db:select doc:name="Učitavanje Svih Zaposlenih Lica" doc:id="edd6352d-f3ec-4e4e-a31f-098ed2687e32" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblZaposlenoLice ]]>
+</db:sql>
+</db:select>
+</otherwise>
+</choice>
+<set-variable value="#[sizeOf(payload)]" doc:name="Broj Redova" doc:id="8023ccd9-5b7f-4e4c-9cc8-530d2c533b94" variableName="brojRedova"/>
+<choice doc:name="Choice" doc:id="1ea836ee-234a-4b57-946d-825899623ba5">
+<when expression="#[vars.brojRedova == 0]">
+<ee:transform doc:name="Transform Message" doc:id="7747e5de-6c91-47f9-9ca3-c9414cb87082">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Nema podataka o zaposlenim licima" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</when>
+<otherwise>
+<ee:transform doc:name="Transform Message" doc:id="d9caca61-ad42-4e67-b669-3a9de6f8f7b4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item.ime, prezime: item.prezime, pol: item.pol, datumRodjenja: item.datumRodjenja, email: item.email, brojTelefona: item.brojTelefona, grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="3fe90d39-9582-4d5c-aadb-61dc1f45f3a5" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="a75b0648-5e17-439b-9d9c-78fa9f297ab3">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="a43c1a97-0aee-4073-87b0-ce61a4a9a35d" type="VALIDATION:INVALID_BOOLEAN">
+<ee:transform doc:name="Transform Message" doc:id="ba0e4928-3822-4bbc-9b4a-16a80f69b3aa">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Pogrešni podaci" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="d2a8886a-caf8-4226-acea-740e4371c175" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="post:\zaposlenoLice" doc:id="e8ef2dd6-1dc2-4606-898e-fae706c77c4e">
+<set-variable value="#[payload]" doc:name="Body" doc:id="7b7e8b42-5214-49aa-91f5-d79d985d33b8" variableName="telo"/>
+<db:select doc:name="Pronalaženje Zaposlenog" doc:id="b758b093-6a41-4c6f-9f7b-44274e3c1bf7" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblZaposlenolice where jmbg = :jmbg ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'jmbg': message.payload.jmbg }] ]]>
+</db:input-parameters>
+</db:select>
+<set-variable value="#[payload.jmbg]" doc:name="JMBG Zaposlenog Lica" doc:id="9bee48c4-8c52-4d9b-9875-368b5f657ab4" variableName="jmbg"/>
+<validation:is-null doc:name="Zaposleno Lice Ne Postoji" doc:id="f0c5d21e-9841-46fc-a413-d447687eb7e2" value="#[vars.jmbg]"/>
+<db:insert doc:name="Upis Zaposlenog Lica" doc:id="29145a38-7c87-49c6-8f17-bf15509ed7a1" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblZaposlenoLice (jmbg, ime, prezime, pol, datumRodjenja, email, brojTelefona, grad, adresa, korisnickoIme, lozinka, supervizor) values (:jmbg, :ime, :prezime, :pol, :datumRodjenja, :email, :brojTelefona, :grad, :adresa, :korisnickoIme, :lozinka, :supervizor) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'jmbg': vars.telo.jmbg, 'ime': vars.telo.ime, 'prezime': vars.telo.prezime, 'pol': vars.telo.pol, 'datumRodjenja': vars.telo.datumRodjenja, 'email': vars.telo.email, 'brojTelefona': vars.telo.brojTelefona, 'grad': vars.telo.grad, 'adresa': vars.telo.adresa, 'korisnickoIme': vars.telo.korisnickoIme, 'lozinka': vars.telo.lozinka, 'supervizor': vars.telo.supervizor }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="92192849-d11a-4eb2-aa38-c2e9257f48c3">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi zaposleni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="df4f45ab-baba-41ad-bb2b-cdab0dd1979a" variableName="httpStatus"/>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f93e419a-e939-4180-b9d4-cc8b7c6f8673" type="DB:BAD_SQL_SYNTAX, DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="3b59f9fe-c13e-4cd0-b0ea-a324fd0febdb">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="d5190bc4-9b50-4ec6-b24f-d3cd0b28bf61" type="VALIDATION:NOT_NULL">
+<ee:transform doc:name="Transform Message" doc:id="96cce179-3642-4a70-8eea-e2dc9bae91ee">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Zaposleni već postoji" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="409" doc:name="Set Variable" doc:id="993d647a-b471-4d86-a024-a393ccf89b7e" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="get:\zaposlenoLice\(zaposlenoLiceID)" doc:id="a86f0b0b-f95a-4974-95c8-57e0764fd8c2">
+<db:select doc:name="Učitavanje Zaposlenog Lica" doc:id="a7b72b9f-99ae-43a6-8cce-791147f2636b" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select * from tblZaposlenoLice where zaposlenoLiceID = :zaposlenoLiceID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'zaposlenoLiceID': attributes.uriParams.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Zaposleno Lice Postoji" doc:id="44db803a-2cd1-40b2-bc18-494f963d3701" value="#[payload.zaposlenoLiceID]"/>
+<ee:transform doc:name="Transform Message" doc:id="1a2365cf-7925-4698-a158-0996c58d0253">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload map ((item) -> { zaposlenoLiceID: item.zaposlenoLiceID, jmbg: item.jmbg, ime: item.ime, prezime: item.prezime, pol: item.pol, datumRodjenja: item.datumRodjenja, email: item.email, brojTelefona: item.brojTelefona, grad: item.grad, adresa: item.adresa, korisnickoIme: item.korisnickoIme, lozinka: item.lozinka, supervizor: item.supervizor }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="#[payload]" doc:name="Novo Zaposleno Lice" doc:id="a8d19b6f-6716-452b-9162-2dea9c622311" variableName="noviZaposleni"/>
+<file:read doc:name="Read" doc:id="248394cf-e963-47f1-af78-17d2bf911cf8" config-ref="File_Config" path="ZaposlenaLicaByID.json"/>
+<ee:transform doc:name="Transform Message" doc:id="d111e7ad-fe7c-4c1c-9a76-825e5dbfbe31">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json fun extract(value) = if (value is Array) value[0] else value --- (payload ++ [vars.noviZaposleni]) map ((item) -> { zaposlenoLiceID: extract(item.zaposlenoLiceID) as Number, jmbg: extract(item.jmbg) as String, ime: extract(item.ime) as String, prezime: extract(item.prezime) as String, pol: extract(item.pol) as String, datumRodjenja: extract(item.datumRodjenja) as String, email: extract(item.email) as String, brojTelefona: extract(item.brojTelefona) as String, grad: extract(item.grad) as String, adresa: extract(item.adresa) as String, korisnickoIme: extract(item.korisnickoIme) as String, lozinka: extract(item.lozinka) as String, supervizor: extract(item.supervizor) as Boolean }) ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<file:write doc:name="Write" doc:id="3fcbf702-19aa-4ef1-933a-270986c7fe40" path="ZaposlenaLicaByID.json" config-ref="File_Config"> </file:write>
+<set-payload value="#[vars.noviZaposleni]" doc:name="Set Payload" doc:id="31f1b5f3-2a40-47dc-800d-efd1b9a8bcaf"/>
+<ee:transform doc:name="Transform Message" doc:id="0d1fbdc5-30ef-498b-8d66-60a81a523fd3">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- payload ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4b1b5ccd-5c2a-47db-8911-85ab61681984" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="97b8aa8c-8ae6-446d-8fed-fd1ab30097f4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Zaposleni nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="3d02bcb3-2100-41df-99ad-987fbd45c0ee" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="407e9259-1c86-4ff4-afe5-9f5853a2c36b" type="DB:CONNECTIVITY, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="42f41ea1-4ed6-4890-aa1f-b6b124bb629f">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="db6f790d-b380-4876-9f95-4312d72ed1be" type="DB:BAD_SQL_SYNTAX, DB:QUERY_EXECUTION">
+<ee:transform doc:name="Transform Message" doc:id="f1dbae3a-833b-4506-bedc-53fe7808e44e">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID zaposlenog" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="6674d8cd-94d4-460c-ad1c-f63d2c23d5b3" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="82a63bd3-b846-4c6a-8225-2e84db38523f" type="FILE:ILLEGAL_PATH">
+<file:write doc:name="Write" doc:id="e139ab98-9023-4f17-b4c0-d98f4935bac1" config-ref="File_Config" path="ZaposlenaLicaByID.json"/>
+</on-error-continue>
+</error-handler>
+</flow>
+<flow name="put:\zaposlenoLice\(zaposlenoLiceID)" doc:id="9d38a3b5-f820-46a5-9361-578848184dd2">
+<set-variable value="#[payload]" doc:name="Body" doc:id="79b3f236-a1d8-47b7-a9b1-a3497536e91c" variableName="telo"/>
+<set-variable value="#[attributes.uriParams.zaposlenoLiceID]" doc:name="ID" doc:id="f713c81e-4c8c-44bf-a921-8cefafd39b99" variableName="zaposlenoLiceID"/>
+<db:select doc:name="Pronalaženje Zaposlenog Lica" doc:id="e482028d-3012-42c2-b438-3e6a00e0320c" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select zaposlenoLiceID from tblZaposlenoLice where zaposlenoLiceID = :zaposlenoLiceID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'zaposlenoLiceID': vars.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:select>
+<set-variable value="#[payload.zaposlenoLiceID]" doc:name="Zaposleni" doc:id="51c657de-bceb-401a-bb77-6a60db33bf6c" variableName="zaposleni"/>
+<choice doc:name="Choice" doc:id="73e3bbb0-149b-446c-883f-f3d8e73611aa">
+<when expression="#[vars.zaposleni == null]">
+<db:insert doc:name="Upis Zaposlenog Lica" doc:id="e425b494-366a-4868-ac8f-0f3fe8cebfcb" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ insert into tblZaposlenoLice (jmbg, ime, prezime, pol, datumRodjenja, email, brojTelefona, grad, adresa, korisnickoIme, lozinka, supervizor) values (:jmbg, :ime, :prezime, :pol, :datumRodjenja, :email, :brojTelefona, :grad, :adresa, :korisnickoIme, :lozinka, :supervizor) ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'jmbg': vars.telo.jmbg, 'ime': vars.telo.ime, 'prezime': vars.telo.prezime, 'pol': vars.telo.pol, 'datumRodjenja': vars.telo.datumRodjenja, 'email': vars.telo.email, 'brojTelefona': vars.telo.brojTelefona, 'grad': vars.telo.grad, 'adresa': vars.telo.adresa, 'korisnickoIme': vars.telo.korisnickoIme, 'lozinka': vars.telo.lozinka, 'supervizor': vars.telo.supervizor }] ]]>
+</db:input-parameters>
+</db:insert>
+<ee:transform doc:name="Transform Message" doc:id="998e605f-3ab4-498a-93d9-947a5d1c0915">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Uspešno kreiran novi zaposleni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="201" doc:name="Status Kod" doc:id="219df152-b5b7-4751-8180-85ed41ab0233" variableName="httpStatus"/>
+</when>
+<otherwise>
+<db:update doc:name="Ažuriranje Zaposlenog Lica" doc:id="a60df41d-adf1-4236-9594-0c10c013e4ef" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ update tblZaposlenoLice set jmbg = :jmbg, ime = :ime, prezime = :prezime, pol = :pol, datumRodjenja = :datumRodjenja, email = :email, brojTelefona = :brojTelefona, grad = :grad, adresa = :adresa, korisnickoIme = :korisnickoIme, lozinka = :lozinka, supervizor = :supervizor where zaposlenoLiceID = :idZaposlenogLica ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'jmbg': vars.telo.jmbg, 'ime': vars.telo.ime, 'prezime': vars.telo.prezime, 'pol':vars.telo.pol, 'datumRodjenja': vars.telo.datumRodjenja, 'email': vars.telo.email, 'brojTelefona': vars.telo.brojTelefona, 'grad': vars.telo.grad, 'adresa': vars.telo.adresa, 'korisnickoIme': vars.telo.korisnickoIme, 'lozinka': vars.telo.lozinka, 'supervizor': vars.telo.supervizor, 'idZaposlenogLica': vars.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:update>
+<ee:transform doc:name="Transform Message" doc:id="409d7379-d727-4334-84fe-2c22e106d904">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Podaci zaposlenog su uspešno izmenjeni" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</otherwise>
+</choice>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="0e0ff947-4d2a-4831-b7a9-59a962b79ece" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="9139e22f-a802-4b14-953c-a176d1001396">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="41fd31b3-bd0e-4b26-b8eb-aee7651b111b" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="6743b558-cb28-49d0-80b0-12c0457bebf0">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID zaposlenog" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="d67095c7-dff7-403a-a685-099c02c83cce" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+<flow name="delete:\zaposlenoLice\(zaposlenoLiceID)" doc:id="a543b4b4-6763-4c35-ba31-5144981a847e">
+<set-variable value="#[attributes.uriParams.zaposlenoLiceID]" doc:name="ID" doc:id="767262eb-658c-4c18-9472-21a21d7b4dbb" variableName="zaposlenoLiceID"/>
+<db:select doc:name="Pronalaženje Zaposlenog Lica" doc:id="4118cebd-59df-46c8-8f91-acf3cd4782ac" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ select zaposlenoLiceID from tblZaposlenoLice where zaposlenoLiceID = :zaposlenoLiceID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'zaposlenoLiceID': vars.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:select>
+<validation:is-not-null doc:name="Zaposleno Lice Postoji" doc:id="37f40740-e511-48dc-8dae-d461ff6a29eb" value="#[payload.zaposlenoLiceID]"/>
+<db:delete doc:name="Brisanje Zaposlenog Lica" doc:id="ae70ea7b-08b0-4ac4-9c46-547ce2ab66d8" config-ref="Database_Config">
+<db:sql>
+<![CDATA[ delete from tblZaposlenoLice where zaposlenoLiceID = :zaposlenoLiceID ]]>
+</db:sql>
+<db:input-parameters>
+<![CDATA[ #[{ 'zaposlenoLiceID': vars.zaposlenoLiceID }] ]]>
+</db:input-parameters>
+</db:delete>
+<ee:transform doc:name="Transform Message" doc:id="8446b5aa-9cdf-455d-8815-fa484ff4cbaf">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { message: "Zaposleni je uspešno obrisan" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<error-handler>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7d74339d-a5e3-4b4a-a205-d31205a3671e" type="VALIDATION:NULL">
+<ee:transform doc:name="Transform Message" doc:id="da80dc68-2987-454a-8d24-c15d5da6f536">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Zaposleni nije pronađen" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="404" doc:name="Status Kod" doc:id="b779dcc5-415e-4f0a-a805-549b8a72f49a" variableName="httpStatus"/>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="d8826759-dc92-4758-a9b9-310a4fd499b9" type="DB:CONNECTIVITY, DB:QUERY_EXECUTION, DB:RETRY_EXHAUSTED">
+<ee:transform doc:name="Transform Message" doc:id="2531ecfd-bea9-46e5-89b5-2a4ded68f0d7">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Greška na serveru" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+</on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8d6399c9-0eb7-4ce6-a2d3-34a1ae1cb193" type="DB:BAD_SQL_SYNTAX">
+<ee:transform doc:name="Transform Message" doc:id="4f632434-34ed-4933-889c-5939c89003a4">
+<ee:message>
+<ee:set-payload>
+<![CDATA[ %dw 2.0 output application/json --- { error: "Neispravan format za ID zaposlenog" } ]]>
+</ee:set-payload>
+</ee:message>
+</ee:transform>
+<set-variable value="400" doc:name="Status Kod" doc:id="2b5cf207-eb59-4dfc-8711-c5e687da7eff" variableName="httpStatus"/>
+</on-error-propagate>
+</error-handler>
+</flow>
+</mule>

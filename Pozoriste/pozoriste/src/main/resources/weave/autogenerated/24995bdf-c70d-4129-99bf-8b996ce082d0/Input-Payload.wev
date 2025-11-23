@@ -1,0 +1,14 @@
+%dw 2.0
+
+type auto_24995bdf_c70d_4129_99bf_8b996ce082d0_Input_Payload = {
+  predstavaID: Number, 
+  iznosPopusta: Number, 
+  brKarte: String, 
+  cijenaKarte: Number, 
+  kartaID?: Number, 
+  gledalacID: Number, 
+  tipSjedista: String, 
+  tipKarteID: Number, 
+  _?: Any
+}
+

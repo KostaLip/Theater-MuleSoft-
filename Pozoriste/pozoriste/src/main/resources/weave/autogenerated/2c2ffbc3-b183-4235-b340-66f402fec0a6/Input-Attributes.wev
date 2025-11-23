@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_2c2ffbc3_b183_4235_b340_66f402fec0a6_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| predstavaID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+

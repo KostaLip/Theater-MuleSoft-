@@ -1,0 +1,8 @@
+%dw 2.0
+
+type auto_eb21e32f_0ad8_43a0_88f7_214e602406db_Output_Payload = {
+  nazivTipaKarte: String, 
+  tipKarteID?: Number, 
+  _?: Any
+}
+

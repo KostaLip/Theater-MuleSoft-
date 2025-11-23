@@ -1,0 +1,23 @@
+%dw 2.0
+
+type auto_eb21e32f_0ad8_43a0_88f7_214e602406db_Input_Attributes = {|
+  clientCertificate?: {|
+    publicKey?: {|  |}, 
+    "type"?: String, 
+    encoded?: Binary
+  |}, 
+  headers: {|  |}, 
+  listenerPath: String, 
+  method: String, 
+  queryParams: {|  |}, 
+  queryString: String, 
+  relativePath: String, 
+  remoteAddress: String, 
+  requestPath: String, 
+  requestUri: String, 
+  scheme: String, 
+  uriParams: {| tipKarteID: String |}, 
+  version: String, 
+  localAddress: String
+|}
+
